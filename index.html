@@ -1,545 +1,187 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Badass_Robotic</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      background-color: #111;
-      overflow: hidden;
-      width: 100%;
-      height: 100%;
-    }
-    /* Логическая область игры 1080×1920 (9:16) */
-    #gameCanvas {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 1080px;
-      height: 1920px;
-      transform-origin: top left;
-      border: 1px solid #fff;
-      display: block;
-    }
-    /* Элементы меню */
-    #startButton, #restartButton {
-      position: absolute;
-      z-index: 11;
-      border: none;
-      background: none;
-      cursor: pointer;
-    }
-    /* Логотип в стартовом меню (отступ сверху 150px) */
-    #logo {
-      position: absolute;
-      top: 150px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 12;
-    }
-    /* Изображение Game Over – чуть выше центра */
-    #gameOverImg {
-      display: none;
-      position: absolute;
-      z-index: 13;
-      top: 40%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    /* Кнопка старт в стартовом меню */
-    #startButton {
-      top: 70%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    /* Кнопка рестарта – показывается при окончании игры, ниже */
-    #restartButton {
-      display: none;
-      top: 70%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    /* Кнопка переключения музыки (30×30) – позиционирование зададим через JS */
-    #musicToggle {
-      position: absolute;
-      z-index: 14;
-      border: none;
-      background: none;
-      cursor: pointer;
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      display: none;
-    }
-    #musicToggle img {
-      width: 15px;
-      height: 15px;
-    }
-    /* Ключевые кадры анимаций */
-    @keyframes flyInLogo {
-      from { opacity: 0; transform: translate(-50%, -200%); }
-      to { opacity: 1; transform: translate(-50%, 0); }
-    }
-    @keyframes flyInStart {
-      from { opacity: 0; transform: translate(-50%, -150%); }
-      to { opacity: 1; transform: translate(-50%, -50%); }
-    }
-    @keyframes flyInFromBottom {
-      from { opacity: 0; transform: translate(-50%, 150%); }
-      to { opacity: 1; transform: translate(-50%, -50%); }
-    }
-    /* Применение анимаций при наличии класса .animate */
-    #logo.animate { animation: flyInLogo 0.5s ease-out forwards; }
-    #startButton.animate { animation: flyInStart 0.5s ease-out forwards; }
-    #gameOverImg.animate { animation: flyInFromBottom 0.5s ease-out forwards; }
-    #restartButton.animate { animation: flyInFromBottom 0.5s ease-out forwards; }
-  </style>
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
-  <!-- Логотип стартового меню -->
-  <img id="logo" class="animate" src="logo.png" alt="Logo">
-  <!-- Кнопка переключения музыки -->
-  <button id="musicToggle" onclick="toggleMusic()">
-    <img id="musicToggleImg" src="on.png" alt="Toggle Music">
-  </button>
-  <!-- Изображение Game Over -->
-  <img id="gameOverImg" src="gameover.png" alt="Game Over">
   <!-- Фоновая музыка -->
   <audio id="bgMusic" preload="auto" loop>
     <source src="music.mp3" type="audio/mpeg">
     Your browser does not support the audio element.
   </audio>
-  <!-- Канвас игры -->
-  <canvas id="gameCanvas" width="1080" height="1920"></canvas>
-  <!-- Кнопки старт и рестарт -->
-  <button id="startButton" class="animate" onclick="startGame()">
-    <img src="start.png" alt="Start">
-  </button>
-  <button id="restartButton" onclick="restartGame()">
-    <img src="restart.png" alt="Restart">
-  </button>
 
-  <script>
-    // Загружаем изображения
-    const backgroundImage = new Image();
-    backgroundImage.src = "background.png";
-    const playerImage = new Image();
-    playerImage.src = "player.png";
-    const enemyImage = new Image();
-    enemyImage.src = "enemy.png";
-    const bulletImage = new Image();
-    bulletImage.src = "bullet.png";
+  <!-- Единый игровой контейнер 1080×1920 (9:16) -->
+  <div id="gameContainer">
+    <canvas id="gameCanvas" width="1080" height="1920"></canvas>
 
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const startButton = document.getElementById("startButton");
-    const restartButton = document.getElementById("restartButton");
-    const logo = document.getElementById("logo");
-    const gameOverImg = document.getElementById("gameOverImg");
-    const bgMusic = document.getElementById("bgMusic");
-    const musicToggle = document.getElementById("musicToggle");
-    const musicToggleImg = document.getElementById("musicToggleImg");
+    <!-- Кнопка переключения музыки -->
+    <button id="musicToggle" onclick="toggleMusic()">
+      <img id="musicToggleImg" src="on.png" alt="Toggle Music">
+    </button>
 
-    // Логическое разрешение игры (портрет, 9:16)
-    const GAME_WIDTH = 1080;
-    const GAME_HEIGHT = 1920;
+    <!-- Главное меню -->
+    <div id="menuOverlay" class="overlay animate-in">
+      <div class="meta-bar">
+        <div class="meta-pill">
+          <span>BEST:</span>
+          <span id="menuBestScore">0</span>
+        </div>
+        <div class="meta-pill coins-pill">
+          <span class="coin-dot"></span>
+          <span id="menuCoins">0</span>
+        </div>
+      </div>
 
-    // Флаг, показывающий, запущена ли игра
-    let gameStarted = false;
+      <img id="logo" src="logo.png" alt="Logo">
 
-    // Размеры объектов:
-    // Игрок: size = 30 (отрисовывается как 60×60)
-    // Враг: size = 30 (отрисовывается как 60×60)
-    // Пуля: size = 14 (отрисовывается как 28×28)
-    let player = {
-      x: GAME_WIDTH / 2,
-      y: GAME_HEIGHT / 2,
-      targetX: GAME_WIDTH / 2,
-      targetY: GAME_HEIGHT / 2,
-      size: 30,
-      angle: 0,
-      speed: 0.025
-    };
+      <button id="startButton" class="img-btn" onclick="startGame()">
+        <img src="start.png" alt="Start">
+      </button>
 
-    let bullets = [];
-    let enemies = [];
-    let score = 0;
-    let gameOver = false;
-    let canShoot = true;
-    const shootCooldown = 200;
-    let shootIntervalId = null;
-    let spawnIntervalId = null;
-    let spawnIntervalTime = 1000;
+      <button id="shopBtn" class="corner-shop-btn" onclick="openShop()">МАГАЗИН</button>
+    </div>
 
-    function getRandomInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
+    <!-- Магазин: отдельное окно выбора и покупки кораблей -->
+    <div id="shopOverlay" class="overlay shop-overlay hidden">
+      <div class="meta-bar">
+        <div class="meta-pill coins-pill">
+          <span class="coin-dot"></span>
+          <span id="shopCoins">0</span>
+        </div>
+      </div>
 
-    function spawnEnemy() {
-      let side = getRandomInt(0, 3);
-      let x, y;
-      switch (side) {
-        case 0:
-          x = getRandomInt(0, GAME_WIDTH);
-          y = -10;
-          break;
-        case 1:
-          x = GAME_WIDTH + 10;
-          y = getRandomInt(0, GAME_HEIGHT);
-          break;
-        case 2:
-          x = getRandomInt(0, GAME_WIDTH);
-          y = GAME_HEIGHT + 10;
-          break;
-        case 3:
-          x = -10;
-          y = getRandomInt(0, GAME_HEIGHT);
-          break;
-      }
-      let baseSpeed = 1 + Math.random();
-      let enemyHealth = 1;
-      if (score >= 50 && score < 100) {
-        baseSpeed *= 1.2;
-      } else if (score >= 100 && score < 200) {
-        baseSpeed *= 1.5;
-        enemyHealth = 2;
-      } else if (score >= 200) {
-        baseSpeed *= 2;
-        enemyHealth = 3;
-      }
-      enemies.push({
-        x: x,
-        y: y,
-        size: 30,
-        speed: baseSpeed,
-        health: enemyHealth
-      });
-    }
+      <div class="hangar-card">
+        <p class="hangar-title">МАГАЗИН КОРАБЛЕЙ</p>
+        <div class="ship-selector-row">
+          <button class="nav-arrow" onclick="cycleShip(-1)" aria-label="Previous Ship">&#9664;</button>
+          <div class="ship-preview-box">
+            <canvas id="shipPreviewCanvas" width="220" height="220"></canvas>
+            <h2 id="shipName" class="ship-name">SCOUT MK-I</h2>
+            <p id="shipRole" class="ship-role">Сбалансированный перехватчик</p>
+          </div>
+          <button class="nav-arrow" onclick="cycleShip(1)" aria-label="Next Ship">&#9654;</button>
+        </div>
 
-    function updatePlayerPosition(event) {
-      if (!gameStarted) return;
-      const rect = canvas.getBoundingClientRect();
-      const scale = GAME_WIDTH / rect.width;
-      player.targetX = (event.clientX - rect.left) * scale;
-      player.targetY = (event.clientY - rect.top) * scale;
-      player.angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
-    }
+        <div class="ship-stats">
+          <div class="stat-row">
+            <span class="stat-label">ЗДОРОВЬЕ</span>
+            <div class="stat-bar-bg"><div id="statHpBar" class="stat-bar-fill"></div></div>
+            <span id="statHpVal" class="stat-val">100</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">УРОН</span>
+            <div class="stat-bar-bg"><div id="statDmgBar" class="stat-bar-fill"></div></div>
+            <span id="statDmgVal" class="stat-val">1.0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">СКОРОСТР.</span>
+            <div class="stat-bar-bg"><div id="statRateBar" class="stat-bar-fill"></div></div>
+            <span id="statRateVal" class="stat-val">5.0/с</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">СКОРОСТЬ</span>
+            <div class="stat-bar-bg"><div id="statSpdBar" class="stat-bar-fill"></div></div>
+            <span id="statSpdVal" class="stat-val">100%</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">ЗАЩИТА</span>
+            <div class="stat-bar-bg"><div id="statArmBar" class="stat-bar-fill"></div></div>
+            <span id="statArmVal" class="stat-val">0%</span>
+          </div>
+        </div>
 
-    function shootBullet() {
-      if (!canShoot) return;
-      canShoot = false;
-      const shootAngle = player.angle + Math.PI;
-      if (score >= 200) {
-        let numBullets = 12;
-        for (let i = 0; i < numBullets; i++) {
-          let angle = (2 * Math.PI / numBullets) * i;
-          bullets.push({
-            x: player.x,
-            y: player.y,
-            size: 14,
-            speed: 12,
-            angle: angle,
-            pierceCount: 3
-          });
-        }
-      } else if (score >= 100) {
-        const angleOffset = Math.PI / 9;
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle - angleOffset,
-          pierceCount: 2
-        });
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle + angleOffset,
-          pierceCount: 2
-        });
-      } else if (score >= 50) {
-        const angleOffset = Math.PI / 4;
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle
-        });
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle - angleOffset
-        });
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle + angleOffset
-        });
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle + Math.PI
-        });
-      } else if (score >= 20) {
-        const angleOffset = Math.PI / 18;
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle - angleOffset
-        });
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle + angleOffset
-        });
-      } else {
-        bullets.push({
-          x: player.x,
-          y: player.y,
-          size: 14,
-          speed: 10,
-          angle: shootAngle
-        });
-      }
-      setTimeout(() => {
-        canShoot = true;
-      }, shootCooldown);
-    }
+        <button id="shipActionBtn" class="ship-action-btn selected" onclick="handleShipAction()">
+          ВЫБРАН
+        </button>
+      </div>
 
-    function updateBullets() {
-      bullets.forEach((bullet, index) => {
-        bullet.x += Math.cos(bullet.angle) * bullet.speed;
-        bullet.y += Math.sin(bullet.angle) * bullet.speed;
-        if (bullet.x < 0 || bullet.x > GAME_WIDTH || bullet.y < 0 || bullet.y > GAME_HEIGHT) {
-          bullets.splice(index, 1);
-        }
-      });
-    }
+      <button class="home-btn" onclick="closeShop()">НАЗАД</button>
+    </div>
 
-    function updateEnemies() {
-      enemies.forEach((enemy, index) => {
-        let dx = player.x - enemy.x;
-        let dy = player.y - enemy.y;
-        let distance = Math.sqrt(dx * dx + dy * dy);
-        if (distance === 0) return;
-        enemy.x += (dx / distance) * enemy.speed;
-        enemy.y += (dy / distance) * enemy.speed;
-        if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < player.size + enemy.size) {
-          gameOver = true;
-        }
-        bullets.forEach((bullet, bIndex) => {
-          if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.size + enemy.size) {
-            enemy.health--;
-            if (enemy.health <= 0) {
-              enemies.splice(index, 1);
-              score++;
-              if (score === 20) {
-                console.log("Апгрейд: двойной выстрел");
-              } else if (score === 50) {
-                console.log("Апгрейд: четырёхсторонний выстрел");
-                spawnIntervalTime = 500;
-                clearInterval(spawnIntervalId);
-                spawnIntervalId = setInterval(spawnEnemy, spawnIntervalTime);
-              } else if (score === 100) {
-                console.log("Апгрейд: пробивающие пули");
-                spawnIntervalTime = 400;
-                clearInterval(spawnIntervalId);
-                spawnIntervalId = setInterval(spawnEnemy, spawnIntervalTime);
-              } else if (score === 200) {
-                console.log("Ультимативный апгрейд: радиальный залп и усиленные враги");
-                spawnIntervalTime = 300;
-                clearInterval(spawnIntervalId);
-                spawnIntervalId = setInterval(spawnEnemy, spawnIntervalTime);
-              }
-            }
-            if (bullet.pierceCount !== undefined) {
-              bullet.pierceCount--;
-              if (bullet.pierceCount <= 0) {
-                bullets.splice(bIndex, 1);
-              }
-            } else {
-              bullets.splice(bIndex, 1);
-            }
-          }
-        });
-      });
-    }
+    <!-- Кнопка паузы во время боя -->
+    <button id="pauseBtn" onclick="openPause()">&#10074;&#10074;</button>
 
-    // Фон отрисовывается всегда
-    function drawBackground() {
-      ctx.drawImage(backgroundImage, 0, 0, GAME_WIDTH, GAME_HEIGHT);
-    }
+    <!-- Оверлей паузы -->
+    <div id="pauseOverlay" class="overlay pause-overlay hidden">
+      <div class="pause-modal animate-in">
+        <h2 class="pause-title">ПАУЗА</h2>
+        <div class="pause-actions">
+          <button class="pause-action-btn primary" onclick="resumeGame()">ПРОДОЛЖИТЬ</button>
+          <button class="pause-action-btn" onclick="quitToMenu()">В ГЛАВНОЕ МЕНЮ</button>
+        </div>
+      </div>
+    </div>
 
-    function drawPlayer() {
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.angle);
-      ctx.drawImage(playerImage, -player.size, -player.size, player.size * 2, player.size * 2);
-      ctx.restore();
-    }
+    <!-- Экран окончания игры -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <img id="gameOverImg" src="gameover.png" alt="Game Over">
 
-    // Враги поворачиваются лицом к игроку
-    function drawEnemies() {
-      enemies.forEach(enemy => {
-        let enemyAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-        ctx.save();
-        ctx.translate(enemy.x, enemy.y);
-        ctx.rotate(enemyAngle);
-        ctx.drawImage(enemyImage, -enemy.size, -enemy.size, enemy.size * 2, enemy.size * 2);
-        ctx.restore();
-      });
-    }
+      <div class="summary-card">
+        <div class="summary-row">
+          <span>СЧЁТ ЗАБЕГА</span>
+          <span id="endScore" class="summary-val">0</span>
+        </div>
+        <div class="summary-row">
+          <span>РЕКОРД</span>
+          <span id="endBestScore" class="summary-val">0</span>
+        </div>
+        <div class="summary-row">
+          <span>ДОБЫТО МОНЕТ</span>
+          <span id="endCoinsEarned" class="summary-val gold">+0</span>
+        </div>
+        <div class="summary-row">
+          <span>ВСЕГО МОНЕТ</span>
+          <span id="endTotalCoins" class="summary-val gold">0</span>
+        </div>
+      </div>
 
-    function drawBullets() {
-      bullets.forEach(bullet => {
-        ctx.save();
-        ctx.translate(bullet.x, bullet.y);
-        ctx.rotate(bullet.angle);
-        ctx.drawImage(bulletImage, -bullet.size, -bullet.size, bullet.size * 2, bullet.size * 2);
-        ctx.restore();
-      });
-    }
+      <div class="gameover-actions">
+        <button id="restartButton" class="img-btn" onclick="restartGame()">
+          <img src="restart.png" alt="Restart">
+        </button>
+        <button id="homeButton" class="home-btn" onclick="goHome()">
+          HOME
+        </button>
+      </div>
+    </div>
 
-    // Рисуем счет: отступ 20 по горизонтали, 50 по вертикали, шрифт 40px Arial
-    function drawScore() {
-      ctx.fillStyle = "white";
-      ctx.font = "40px Arial";
-      ctx.fillText(`Score: ${score}`, 20, 50);
-    }
+    <!-- Окно выбора апгрейда при получении нового уровня (Vampire Survivors style) -->
+    <div id="levelUpOverlay" class="overlay levelup-overlay hidden">
+      <div class="levelup-modal animate-in">
+        <div class="levelup-badge" id="levelUpBadge">НОВЫЙ УРОВЕНЬ!</div>
+        <h2 class="levelup-title">ВЫБЕРИ УЛУЧШЕНИЕ</h2>
+        <p class="levelup-subtitle">Повторный выбор оружия повышает его урон и скорость</p>
 
-    // При Game Over показываем изображение gameover.png и кнопку рестарта (с анимацией)
-    function drawGameOver() {
-      gameOverImg.classList.add("animate");
-      restartButton.classList.add("animate");
-      gameOverImg.style.display = "block";
-      restartButton.style.display = "block";
-    }
+        <div class="levelup-choices">
+          <button id="choiceCard0" class="choice-card" onclick="selectUpgradeChoice(0)">
+            <div class="choice-header">
+              <div id="choiceIcon0" class="choice-icon"></div>
+              <div class="choice-meta">
+                <span id="choiceTag0" class="choice-tag">НОВОЕ ОРУЖИЕ</span>
+                <h3 id="choiceTitle0" class="choice-title">Орбитальные дроны</h3>
+              </div>
+            </div>
+            <p id="choiceDesc0" class="choice-desc">Вращаются вокруг корабля и наносят урон всем врагам при касании.</p>
+          </button>
 
-    // Игровой цикл
-    function gameLoop() {
-      ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-      drawBackground();
-      if (gameStarted) {
-        if (!gameOver) {
-          player.x += (player.targetX - player.x) * player.speed;
-          player.y += (player.targetY - player.y) * player.speed;
-          drawPlayer();
-          drawBullets();
-          drawEnemies();
-          drawScore();
-          updateBullets();
-          updateEnemies();
-        } else {
-          drawScore();
-          drawGameOver();
-        }
-      }
-      requestAnimationFrame(gameLoop);
-    }
+          <button id="choiceCard1" class="choice-card" onclick="selectUpgradeChoice(1)">
+            <div class="choice-header">
+              <div id="choiceIcon1" class="choice-icon"></div>
+              <div class="choice-meta">
+                <span id="choiceTag1" class="choice-tag">УЛУЧШЕНИЕ</span>
+                <h3 id="choiceTitle1" class="choice-title">Авто-бластер</h3>
+              </div>
+            </div>
+            <p id="choiceDesc1" class="choice-desc">Повышает урон и скорострельность основного оружия.</p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    function startGame() {
-      gameStarted = true;
-      logo.style.display = "none";
-      startButton.style.display = "none";
-      gameOverImg.style.display = "none";
-      restartButton.style.display = "none";
-      gameOverImg.classList.remove("animate");
-      restartButton.classList.remove("animate");
-      gameOver = false;
-      score = 0;
-      bullets = [];
-      enemies = [];
-      if (shootIntervalId) clearInterval(shootIntervalId);
-      if (spawnIntervalId) clearInterval(spawnIntervalId);
-      shootIntervalId = setInterval(shootBullet, shootCooldown);
-      spawnIntervalId = setInterval(spawnEnemy, spawnIntervalTime);
-      bgMusic.play();
-      // Показываем кнопку музыки
-      musicToggle.style.display = "block";
-    }
-
-    function restartGame() {
-      gameStarted = false;
-      logo.style.display = "block";
-      startButton.style.display = "block";
-      restartButton.style.display = "none";
-      gameOverImg.style.display = "none";
-      gameOver = false;
-      score = 0;
-      bullets = [];
-      enemies = [];
-      if (shootIntervalId) clearInterval(shootIntervalId);
-      if (spawnIntervalId) clearInterval(spawnIntervalId);
-      spawnIntervalTime = 1000;
-      // Скрываем кнопку музыки (она появится при новом старте)
-      musicToggle.style.display = "none";
-    }
-
-    function toggleMusic() {
-      if (bgMusic.paused) {
-        bgMusic.play();
-        musicToggleImg.src = "on.png";
-      } else {
-        bgMusic.pause();
-        musicToggleImg.src = "off.png";
-      }
-    }
-
-    function handleMouseMove(event) {
-      updatePlayerPosition(event);
-    }
-
-    function handleTouchMove(event) {
-      event.preventDefault();
-      updatePlayerPosition(event.touches[0]);
-    }
-
-    canvas.addEventListener("mousemove", handleMouseMove);
-    canvas.addEventListener("touchmove", handleTouchMove);
-    document.body.addEventListener("touchmove", function(event) {
-      if (event.target.tagName !== "INPUT" && event.target.tagName !== "TEXTAREA") {
-        event.preventDefault();
-      }
-    }, { passive: false });
-
-    // Масштабирование канваса для сохранения пропорций (9:16)
-    function resizeCanvas() {
-      const scale = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-      canvas.style.transform = `scale(${scale})`;
-      canvas.style.left = `${(window.innerWidth - GAME_WIDTH * scale) / 2}px`;
-      canvas.style.top = `${(window.innerHeight - GAME_HEIGHT * scale) / 2}px`;
-      // Располагаем кнопку музыки в правом верхнем углу игрового поля
-      const canvasLeft = (window.innerWidth - GAME_WIDTH * scale) / 2;
-      const canvasTop = (window.innerHeight - GAME_HEIGHT * scale) / 2;
-      musicToggle.style.left = `${canvasLeft + (GAME_WIDTH * scale) - 40}px`;
-      musicToggle.style.top = `${canvasTop + 10}px`;
-    }
-
-    window.addEventListener("load", () => {
-      resizeCanvas();
-      gameLoop();
-    });
-
-    window.addEventListener("resize", () => {
-      resizeCanvas();
-    });
-  </script>
+  <script src="game.js?v=10"></script>
 </body>
 </html>
