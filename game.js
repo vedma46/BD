@@ -88,15 +88,15 @@ const SHIPS = [
 
 // Каталог из 12 активных видов оружия и 5 пассивных улучшений
 const UPGRADE_CATALOG = [
-  // --- АКТИВНОЕ ОРУЖИЕ (12 видов) ---
+  // --- АКТИВНОЕ ОРУЖИЕ (17 видов) ---
   {
     id: "blaster",
     kind: "weapon",
     name: "Авто-бластер",
     icon: "✦",
     color: "#38bdf8",
-    newDesc: "Основное орудие: одиночный прицельный выстрел в ближайшего врага.",
-    upgradeDesc: "Урон +30%, скорострельность +10%. Всегда 1 точная пуля."
+    newDesc: "+30% урон, +8% к скорости атаки",
+    upgradeDesc: "+30% урон, +8% к скорости атаки"
   },
   {
     id: "orbitals",
@@ -104,35 +104,35 @@ const UPGRADE_CATALOG = [
     name: "Орбитальные сферы",
     icon: "❂",
     color: "#a855f7",
-    newDesc: "Энергетические сферы вращаются вокруг корабля и режут врагов при касании.",
-    upgradeDesc: "+1 орбитальная сфера, урон +25% и выше скорость вращения."
+    newDesc: "+1 сфера, +25% урон",
+    upgradeDesc: "+1 сфера, +25% урон"
   },
   {
     id: "rear_cannon",
     kind: "weapon",
-    name: "Кормовой импульс",
+    name: "Кормовой лазер",
     icon: "«",
     color: "#f97316",
-    newDesc: "Выпускает мощный пробивной снаряд назад, прикрывая хвост от погони.",
-    upgradeDesc: "Урон +30%, выше пробитие и скорострельность (с 3 ур. — двойной луч)."
+    newDesc: "+35% урон назад, +1 пробитие",
+    upgradeDesc: "+35% урон назад, +1 пробитие"
   },
   {
     id: "missiles",
     kind: "weapon",
-    name: "Крылатые ракеты",
+    name: "Крылатая ракета",
     icon: "▲",
     color: "#ef4444",
-    newDesc: "Запускает ракеты с подруливанием, которые взрываются по площади (AoE).",
-    upgradeDesc: "Урон взрыва +28%, быстрее перезарядка, каждые 2 ур. +1 ракета."
+    newDesc: "+65% урон взрыва, +12 радиус",
+    upgradeDesc: "+65% урон взрыва, +12 радиус"
   },
   {
     id: "nova",
     kind: "weapon",
-    name: "Кольцо Сверхновой",
+    name: "Сверхновая",
     icon: "✺",
     color: "#fde047",
-    newDesc: "Периодически выпускает круговой залп плазмы во все стороны вокруг корабля.",
-    upgradeDesc: "+2 снаряда в кольце, урон +25% и быстрее перезарядка."
+    newDesc: "+2 снаряда по кругу, +28% урон",
+    upgradeDesc: "+2 снаряда по кругу, +28% урон"
   },
   {
     id: "lightning",
@@ -140,17 +140,17 @@ const UPGRADE_CATALOG = [
     name: "Цепная молния",
     icon: "⚡",
     color: "#60a5fa",
-    newDesc: "Бьёт разрядом тока в ближайшую цель и перескакивает по цепочке на соседних врагов.",
-    upgradeDesc: "+1 отскок молнии, урон разряда +28% и быстрее перезарядка."
+    newDesc: "+1 цепной разряд, +35% урон",
+    upgradeDesc: "+1 цепной разряд, +35% урон"
   },
   {
     id: "mines",
     kind: "weapon",
-    name: "Космические мины",
+    name: "Космо-мины",
     icon: "◉",
     color: "#fb923c",
-    newDesc: "Сбрасывает позади корабля магнитные мины, взрывающиеся при приближении врагов.",
-    upgradeDesc: "Урон взрыва +32%, больше радиус поражения и чаще сброс мин."
+    newDesc: "+75% урон мины, +12 радиус",
+    upgradeDesc: "+75% урон мины, +12 радиус"
   },
   {
     id: "shockwave",
@@ -158,17 +158,17 @@ const UPGRADE_CATALOG = [
     name: "Силовая волна",
     icon: "◎",
     color: "#2dd4bf",
-    newDesc: "Испускает расширяющийся импульс вокруг корабля, нанося урон и отталкивая врагов.",
-    upgradeDesc: "Урон +25%, больше радиус волны, сильнее отталкивание и быстрее откат."
+    newDesc: "+32% урон волны, +22 радиус",
+    upgradeDesc: "+32% урон волны, +22 радиус"
   },
   {
     id: "shotgun",
     kind: "weapon",
-    name: "Плазменный дробовик",
+    name: "Дробовик",
     icon: "⋮",
     color: "#f43f5e",
-    newDesc: "Выстреливает плотным веером картечи на ближнюю дистанцию по ближайшему врагу.",
-    upgradeDesc: "+2 картечины в залпе, урон +24% и быстрее перезарядка."
+    newDesc: "+1 снаряд в залпе, +20% урон",
+    upgradeDesc: "+1 снаряд в залпе, +20% урон"
   },
   {
     id: "railgun",
@@ -176,17 +176,17 @@ const UPGRADE_CATALOG = [
     name: "Рельсотрон",
     icon: "━",
     color: "#e879f9",
-    newDesc: "Сверхмощный сквозной луч через весь экран по самой жирной цели.",
-    upgradeDesc: "Урон луча +35%, шире калибр и быстрее перезарядка."
+    newDesc: "+35% урон луча, +10% к скорости атаки",
+    upgradeDesc: "+35% урон луча, +10% к скорости атаки"
   },
   {
     id: "plasma_trail",
     kind: "weapon",
-    name: "Плазменный шлейф",
+    name: "Плазменный след",
     icon: "≈",
     color: "#4ade80",
-    newDesc: "Оставляет за кораблём при движении горящие зоны плазмы, обжигающие преследователей.",
-    upgradeDesc: "Урон горения +28%, дольше жизнь плазмы и больше размер зон."
+    newDesc: "+28% урон зоны, +15% длительность",
+    upgradeDesc: "+28% урон зоны, +15% длительность"
   },
   {
     id: "orbital_strike",
@@ -194,55 +194,127 @@ const UPGRADE_CATALOG = [
     name: "Орбитальный удар",
     icon: "☄",
     color: "#facc15",
-    newDesc: "Обрушивает с орбиты энергетический столб в скопление врагов на экране.",
-    upgradeDesc: "Урон удара +30%, шире область взрыва, каждые 2 ур. +1 удар за залп."
+    newDesc: "+30% урон по области, +12 радиус",
+    upgradeDesc: "+30% урон по области, +12 радиус"
+  },
+  {
+    id: "boomerang",
+    kind: "weapon",
+    name: "Фазовый бумеранг",
+    icon: "❖",
+    color: "#22d3ee",
+    newDesc: "+30% урон клинка, +28 дальность",
+    upgradeDesc: "+30% урон клинка, +28 дальность"
+  },
+  {
+    id: "cryo_pulse",
+    kind: "weapon",
+    name: "Крио-импульс",
+    icon: "❄",
+    color: "#67e8f9",
+    newDesc: "-50% скорость врагов, +28% урон",
+    upgradeDesc: "-50% скорость врагов, +28% урон"
+  },
+  {
+    id: "vortex",
+    kind: "weapon",
+    name: "Грави-вихрь",
+    icon: "۞",
+    color: "#c084fc",
+    newDesc: "+30% урон стяжки, +14 радиус",
+    upgradeDesc: "+30% урон стяжки, +14 радиус"
+  },
+  {
+    id: "laser_turret",
+    kind: "weapon",
+    name: "Авто-турель",
+    icon: "⬡",
+    color: "#34d399",
+    newDesc: "+24% урон турели, +10% к скорости атаки",
+    upgradeDesc: "+24% урон турели, +10% к скорости атаки"
+  },
+  {
+    id: "ricochet",
+    kind: "weapon",
+    name: "Рикошет-диск",
+    icon: "⟡",
+    color: "#f472b6",
+    newDesc: "+1 отскок диска, +26% урон",
+    upgradeDesc: "+1 отскок диска, +26% урон"
   },
 
-  // --- ПАССИВНЫЕ БАФФЫ (5 видов) ---
+  // --- ПАССИВНЫЕ БАФФЫ (8 видов) ---
   {
     id: "buff_damage",
     kind: "buff",
-    name: "Перегрузка реактора",
+    name: "Усилитель урона",
     icon: "⚔",
     color: "#f87171",
-    newDesc: "Увеличивает урон абсолютно всех видов оружия на +18%.",
-    upgradeDesc: "Ещё +18% к общему урону всех ваших орудий."
+    newDesc: "+18% к общему урону",
+    upgradeDesc: "+18% к общему урону"
   },
   {
     id: "buff_haste",
     kind: "buff",
-    name: "Квантовый ускоритель",
+    name: "Ускоритель огня",
     icon: "⏱",
     color: "#38bdf8",
-    newDesc: "Повышает скорострельность и скорость отката всех атак на +14%.",
-    upgradeDesc: "Ещё +14% к скорости перезарядки всех видов оружия."
+    newDesc: "+14% к скорости атаки",
+    upgradeDesc: "+14% к скорости атаки"
   },
   {
     id: "buff_hp",
     kind: "buff",
-    name: "Титановый корпус",
+    name: "Бронекорпус",
     icon: "✚",
     color: "#4ade80",
-    newDesc: "Увеличивает макс. здоровье на +25 HP и сразу восстанавливает 35 HP.",
-    upgradeDesc: "Ещё +25 к макс. здоровью и мгновенный ремонт на 35 HP."
+    newDesc: "+25 макс. HP, +35 HP лечение",
+    upgradeDesc: "+25 макс. HP, +35 HP лечение"
   },
   {
     id: "buff_speed",
     kind: "buff",
-    name: "Форсаж двигателей",
+    name: "Форсаж",
     icon: "»",
     color: "#fde047",
-    newDesc: "Повышает скорость и отзывчивость движения корабля на +15%.",
-    upgradeDesc: "Ещё +15% к скорости полёта и манёвренности корабля."
+    newDesc: "+15% к скорости корабля",
+    upgradeDesc: "+15% к скорости корабля"
   },
   {
     id: "buff_defense",
     kind: "buff",
-    name: "Поле защиты и Магнит",
+    name: "Щит и Магнит",
     icon: "◈",
     color: "#60a5fa",
-    newDesc: "Снижает входящий урон на +5% и увеличивает радиус притяжения монет на +35%.",
-    upgradeDesc: "Ещё +5% к броне корабля и +35% к радиусу магнита."
+    newDesc: "+5% к защите, +35% радиус сбора",
+    upgradeDesc: "+5% к защите, +35% радиус сбора"
+  },
+  {
+    id: "buff_crit",
+    kind: "buff",
+    name: "Крит-модуль",
+    icon: "✵",
+    color: "#facc15",
+    newDesc: "+12% шанс крит. урона (x2)",
+    upgradeDesc: "+12% шанс крит. урона (x2)"
+  },
+  {
+    id: "buff_regen",
+    kind: "buff",
+    name: "Авто-ремонт",
+    icon: "♻",
+    color: "#4ade80",
+    newDesc: "+1.5 HP/сек регенерация",
+    upgradeDesc: "+1.5 HP/сек регенерация"
+  },
+  {
+    id: "buff_greed",
+    kind: "buff",
+    name: "Мародёр",
+    icon: "⛃",
+    color: "#fbbf24",
+    newDesc: "+22% к опыту, +18% шанс COINS",
+    upgradeDesc: "+22% к опыту, +18% шанс COINS"
   }
 ];
 
@@ -291,13 +363,16 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const shipPreviewCanvas = document.getElementById("shipPreviewCanvas");
 const previewCtx = shipPreviewCanvas ? shipPreviewCanvas.getContext("2d") : null;
+const pauseShipCanvas = document.getElementById("pauseShipCanvas");
+const pauseShipCtx = pauseShipCanvas ? pauseShipCanvas.getContext("2d") : null;
 
+const bootOverlay = document.getElementById("bootOverlay");
+const bootLaserFill = document.getElementById("bootLaserFill");
 const menuOverlay = document.getElementById("menuOverlay");
 const gameOverOverlay = document.getElementById("gameOverOverlay");
 const levelUpOverlay = document.getElementById("levelUpOverlay");
 const shopOverlay = document.getElementById("shopOverlay");
 const pauseOverlay = document.getElementById("pauseOverlay");
-const pauseBtn = document.getElementById("pauseBtn");
 const bgMusic = document.getElementById("bgMusic");
 const musicToggle = document.getElementById("musicToggle");
 const musicToggleImg = document.getElementById("musicToggleImg");
@@ -312,6 +387,22 @@ let isPaused = false;
 let pauseStartTime = 0;
 let pendingLevelUps = 0;
 let currentChoices = [];
+
+// Состояние 3-барабанного слот-автомата улучшений (DMW)
+let sessionSlotSpins = 0;
+let slotState = {
+  trigger: "levelup", // "levelup" или "kill"
+  spinning: false,
+  spinStart: 0,
+  stopTimes: [0, 0, 0],
+  stopped: [false, false, false],
+  finalItems: [null, null, null],
+  displayItems: [null, null, null],
+  outcome: "none", // "ultra" | "pair" | "miss"
+  rewardItem: null,
+  resolvedAt: 0,
+  autoCloseAt: 0
+};
 
 let previewShipIndex = 0;
 
@@ -349,6 +440,11 @@ let player = {
   dmgMult: 1.0,
   hasteMult: 1.0,
   magnetMult: 1.0,
+  critChance: 0.0,
+  regenAmount: 0.0,
+  xpMult: 1.0,
+  coinBonus: 0.0,
+  lastRegenTime: 0,
   weapons: { blaster: 1 },
   buffs: {}
 };
@@ -361,7 +457,11 @@ let bullets = [];
 let missiles = [];
 let mines = [];
 let plasmaZones = [];
-let activeBeams = []; // Молнии, рельсотрон, орбитальные удары, силовые волны
+let boomerangs = [];
+let vortexes = [];
+let turrets = [];
+let ricochets = [];
+let activeBeams = []; // Молнии, рельсотрон, орбитальные удары, силовые волны, крио-волны
 let enemyBullets = [];
 let enemies = [];
 let drops = [];
@@ -662,14 +762,107 @@ function closeShop() {
   updateMenuUI();
 }
 
+function showPauseSkillTooltip(item, lvl) {
+  const tipEl = document.getElementById("pauseSkillTooltip");
+  const titleEl = document.getElementById("tooltipTitle");
+  const kindEl = document.getElementById("tooltipKind");
+  const descEl = document.getElementById("tooltipDesc");
+  if (!tipEl || !item) return;
+
+  if (titleEl) {
+    titleEl.textContent = item.name;
+    titleEl.style.color = item.color;
+  }
+  if (kindEl) {
+    kindEl.textContent = `${item.kind === "weapon" ? "⌖ ОРУЖИЕ" : "▲ ПАССИВКА"} • LV.${lvl}`;
+  }
+  if (descEl) {
+    descEl.textContent = item.upgradeDesc;
+  }
+  tipEl.style.borderColor = item.color;
+  tipEl.classList.remove("hidden");
+}
+
+function hidePauseSkillTooltip() {
+  const tipEl = document.getElementById("pauseSkillTooltip");
+  if (tipEl) tipEl.classList.add("hidden");
+}
+
+function renderPauseCyberCard() {
+  const ship = SHIPS.find(s => s.id === player.shipId) || SHIPS[0];
+  const shipNameEl = document.getElementById("pauseShipName");
+  const lvlEl = document.getElementById("pausePilotLvl");
+  const hpEl = document.getElementById("pauseStatHp");
+  const dmgEl = document.getElementById("pauseStatDmg");
+  const hasteEl = document.getElementById("pauseStatHaste");
+  const armorEl = document.getElementById("pauseStatArmor");
+  const skillsListEl = document.getElementById("pauseSkillsList");
+  const musicLbl = document.getElementById("pauseMusicLabel");
+
+  if (shipNameEl) shipNameEl.textContent = ship.name;
+  if (lvlEl) lvlEl.textContent = `LVL ${playerLevel}`;
+  if (hpEl) hpEl.textContent = `${Math.max(0, Math.ceil(player.hp))}/${player.maxHp}`;
+  if (dmgEl) dmgEl.textContent = `x${(player.damage * player.dmgMult).toFixed(2)}`;
+  if (hasteEl) hasteEl.textContent = `${Math.round(player.hasteMult * 100)}%`;
+  if (armorEl) armorEl.textContent = `${Math.round(player.armor * 100)}%`;
+  if (musicLbl) musicLbl.textContent = bgMusic.paused ? "МУЗЫКА: ВЫКЛ" : "МУЗЫКА: ВКЛ";
+
+  if (pauseShipCtx) {
+    pauseShipCtx.clearRect(0, 0, 130, 130);
+    pauseShipCtx.save();
+    pauseShipCtx.translate(65, 65);
+    pauseShipCtx.rotate(-Math.PI / 2);
+    drawShipSprite(pauseShipCtx, ship.id, 38);
+    pauseShipCtx.restore();
+  }
+
+  hidePauseSkillTooltip();
+
+  if (skillsListEl) {
+    skillsListEl.innerHTML = "";
+    for (const item of UPGRADE_CATALOG) {
+      const lvl = getUpgradeCurrentLevel(item.id);
+      if (lvl > 0) {
+        const chip = document.createElement("div");
+        chip.className = "cyber-skill-chip";
+        chip.style.borderColor = item.color;
+        const kindMark = item.kind === "weapon" ? "⌖" : "▲";
+        const kindColor = item.kind === "weapon" ? "#38bdf8" : "#4ade80";
+        chip.innerHTML = `<span class="chip-kind" style="color:${kindColor}">${kindMark}</span><span style="color:${item.color}">${item.icon}</span><span class="chip-lvl">Lv.${lvl}</span>`;
+        chip.addEventListener("mouseenter", () => showPauseSkillTooltip(item, lvl));
+        chip.addEventListener("mouseleave", () => hidePauseSkillTooltip());
+        chip.addEventListener("touchstart", e => {
+          e.stopPropagation();
+          showPauseSkillTooltip(item, lvl);
+        }, { passive: true });
+        chip.addEventListener("click", () => showPauseSkillTooltip(item, lvl));
+        skillsListEl.appendChild(chip);
+      }
+    }
+  }
+}
+
 function openPause() {
   if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
   isPaused = true;
+  isPointerDown = false;
+  player.targetX = player.x;
+  player.targetY = player.y;
+  pauseStartTime = performance.now();
+  renderPauseCyberCard();
   pauseOverlay.classList.remove("hidden");
 }
 
 function resumeGame() {
   if (!isPaused) return;
+  const pausedFor = Math.max(0, performance.now() - pauseStartTime);
+  if (player.invulnUntil > pauseStartTime) player.invulnUntil += pausedFor;
+  if (player.overdriveUntil > pauseStartTime) player.overdriveUntil += pausedFor;
+  if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
+  lastSpawnTime += pausedFor;
+  isPointerDown = false;
+  player.targetX = player.x;
+  player.targetY = player.y;
   isPaused = false;
   pauseOverlay.classList.add("hidden");
 }
@@ -681,123 +874,434 @@ function quitToMenu() {
 }
 
 // ============================================================================
-// 7. СИСТЕМА УРОВНЕЙ ИГРОКА И ВЫБОРА ИЗ 2 СЛУЧАЙНЫХ СПОСОБНОСТЕЙ
+// 7. СИСТЕМА УРОВНЕЙ И 3-БАРАБАННЫЙ СЛОТ-АВТОМАТ (DMW / ULTRA X / SPLASH!)
 // ============================================================================
+let recentKillTimestamps = [];
+let pendingSplashStrike = false;
+
 function calcXpForNextLevel(lvl) {
-  return Math.round(6 + (lvl - 1) * 5 + Math.pow(lvl - 1, 1.32) * 2);
+  return Math.round(12 + (lvl - 1) * 9 + Math.pow(lvl - 1, 1.38) * 3.5);
 }
 
 function getUpgradeCurrentLevel(id) {
   return player.weapons[id] || player.buffs[id] || 0;
 }
 
-function addPlayerXp(amount) {
+function getSlotSpinCost() {
+  return 15 + sessionSlotSpins * 15 + sessionSlotSpins * sessionSlotSpins * 4;
+}
+
+function addPlayerXp(amount, allowModalOpen = true) {
   if (gameOver) return;
-  playerXp += amount;
+  playerXp += amount * (player.xpMult || 1.0);
   while (playerXp >= xpToNext) {
     playerXp -= xpToNext;
     playerLevel++;
     xpToNext = calcXpForNextLevel(playerLevel);
     pendingLevelUps++;
   }
-  if (pendingLevelUps > 0 && !isLevelUpPaused) {
-    openLevelUpModal();
+  if (allowModalOpen && pendingLevelUps > 0 && !isLevelUpPaused) {
+    openLevelUpModal("levelup");
   }
 }
 
-function rollTwoUpgradeChoices() {
-  const pool = [...UPGRADE_CATALOG];
-  // Перемешиваем пул Фишером-Йетсом и берём 2 случайных варианта
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = pool[i];
-    pool[i] = pool[j];
-    pool[j] = tmp;
+function maybeTriggerKillSlot(isBoss = false) {
+  if (gameOver || isLevelUpPaused || isPaused || pendingLevelUps > 0) return;
+  const now = performance.now();
+  recentKillTimestamps.push(now);
+  // Храним убийства за последние 1.35 сек для отслеживания серий (3x / 5x)
+  recentKillTimestamps = recentKillTimestamps.filter(t => now - t <= 1350);
+  const streak = recentKillTimestamps.length;
+
+  let chance = 0;
+  if (isBoss) {
+    chance = 0.22;
+  } else if (streak >= 5) {
+    chance = 0.045;
+  } else if (streak >= 3) {
+    chance = 0.014;
+  } else {
+    chance = 0.0018; // Очень редко при одиночных убийствах
   }
-  return [pool[0], pool[1]];
+
+  if (Math.random() < chance) {
+    recentKillTimestamps = [];
+    openLevelUpModal("kill");
+  }
 }
 
-function openLevelUpModal() {
-  isLevelUpPaused = true;
-  pauseStartTime = performance.now();
-  currentChoices = rollTwoUpgradeChoices();
+function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
+  const pool = UPGRADE_CATALOG;
+  const pickRandom = (excludeIds = []) => {
+    const filtered = pool.filter(u => !excludeIds.includes(u.id));
+    return filtered[Math.floor(Math.random() * filtered.length)] || pool[0];
+  };
+
+  const roll = Math.random();
+  let ultraChance = 0.14;
+  let pairChance = 0.52;
+  if (isPaidReroll) {
+    ultraChance = 0.22;
+    pairChance = 0.56;
+  } else if (trigger === "kill") {
+    ultraChance = 0.12;
+    pairChance = 0.46;
+  }
+
+  // Генерируем также 3 цифры (1..9) для боковых кружков (с шансом комбо 2х или 3х)
+  const dRoll = Math.random();
+  let digits;
+  if (dRoll < 0.14) {
+    const d = 1 + Math.floor(Math.random() * 9);
+    digits = [d, d, d];
+  } else if (dRoll < 0.48) {
+    const d1 = 1 + Math.floor(Math.random() * 9);
+    let d2 = 1 + Math.floor(Math.random() * 9);
+    if (d2 === d1) d2 = (d1 % 9) + 1;
+    digits = [d1, d1, d1];
+    digits[Math.floor(Math.random() * 3)] = d2;
+  } else {
+    const d1 = 1 + Math.floor(Math.random() * 9);
+    const d2 = (d1 % 9) + 1;
+    const d3 = ((d1 + 1) % 9) + 1;
+    digits = [d1, d2, d3];
+  }
+
+  if (roll < ultraChance) {
+    const win = pickRandom();
+    return { items: [win, win, win], digits, outcome: "ultra", rewardItem: win };
+  }
+  if (roll < ultraChance + pairChance) {
+    const win = pickRandom();
+    const other = pickRandom([win.id]);
+    const oddIdx = Math.floor(Math.random() * 3);
+    const items = [win, win, win];
+    items[oddIdx] = other;
+    return { items, digits, outcome: "pair", rewardItem: win };
+  }
+
+  const a = pickRandom();
+  const b = pickRandom([a.id]);
+  const c = pickRandom([a.id, b.id]);
+  return { items: [a, b, c], digits, outcome: "miss", rewardItem: null };
+}
+
+const SPIN_PALETTE = ["#facc15", "#e879f9", "#38bdf8", "#4ade80", "#fb923c", "#f43f5e"];
+
+function setSlotColumnColor(index, colorHex, isPearl = false, isSelectable = false) {
+  const colEl = document.getElementById(`dmwCol${index}`);
+  if (!colEl) return;
+  colEl.classList.toggle("ultra-pearl", Boolean(isPearl));
+  colEl.classList.toggle("selectable", Boolean(isSelectable));
+  if (colorHex) {
+    colEl.style.setProperty("--col-accent", colorHex);
+  }
+}
+
+function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "") {
+  const reelEl = document.getElementById(`slotReel${index}`);
+  const iconEl = document.getElementById(`slotIcon${index}`);
+  const nameEl = document.getElementById(`slotName${index}`);
+  const descEl = document.getElementById(`slotDesc${index}`);
+  const tagEl = document.getElementById(`slotTag${index}`);
+  const kindEl = document.getElementById(`slotKind${index}`);
+  if (!reelEl || !item) return;
+
+  reelEl.className = `slot-reel ${extraClass}`.trim();
+  if (iconEl) {
+    iconEl.textContent = item.icon;
+    iconEl.style.color = item.color;
+  }
+  if (nameEl) nameEl.textContent = item.name;
+  if (descEl) {
+    const curLvl = getUpgradeCurrentLevel(item.id);
+    descEl.textContent = curLvl > 0 ? item.upgradeDesc : item.newDesc;
+  }
+  if (tagEl) {
+    tagEl.className = `dmw-side-badge ${badgeClass}`.trim();
+    tagEl.textContent = `${digit !== undefined ? digit : 7}`;
+  }
+  if (kindEl) {
+    const isWeapon = item.kind === "weapon";
+    kindEl.className = `dmw-kind-badge ${isWeapon ? "kind-weapon" : "kind-buff"}`;
+    kindEl.textContent = isWeapon ? "⌖" : "▲";
+  }
+}
+
+function updateSlotLeverUI() {
+  const coinsEl = document.getElementById("slotCoinsVal");
+  const leverBtn = document.getElementById("slotLeverBtn");
+  const costEl = document.getElementById("slotSpinCost");
+  const cost = getSlotSpinCost();
+
+  if (coinsEl) coinsEl.textContent = saveData.coins;
+  if (costEl) costEl.textContent = `${cost}`;
+  if (!leverBtn) return;
+
+  if (slotState.trigger !== "levelup") {
+    leverBtn.classList.add("hidden");
+  } else {
+    leverBtn.classList.remove("hidden");
+    leverBtn.disabled = slotState.spinning || saveData.coins < cost;
+  }
+}
+
+function startSlotSpin(isPaidReroll = false) {
+  const now = performance.now();
+  const rolled = rollSlotReelsOutcome(slotState.trigger, isPaidReroll);
+
+  const t1 = 1150 + Math.floor(Math.random() * 550);
+  const t2 = t1 + 550 + Math.floor(Math.random() * 650);
+  const t3 = Math.max(2250, t2 + 650 + Math.floor(Math.random() * 850));
+
+  const centerLast = Math.random() < 0.55;
+  const stopTimes = centerLast
+    ? [now + t1, now + t3, now + t2]
+    : [now + t1, now + t2, now + t3];
+
+  slotState.spinning = true;
+  slotState.spinStart = now;
+  slotState.stopTimes = stopTimes;
+  slotState.stopped = [false, false, false];
+  slotState.finalItems = rolled.items;
+  slotState.finalDigits = rolled.digits;
+  slotState.displayItems = [
+    UPGRADE_CATALOG[Math.floor(Math.random() * UPGRADE_CATALOG.length)],
+    UPGRADE_CATALOG[Math.floor(Math.random() * UPGRADE_CATALOG.length)],
+    UPGRADE_CATALOG[Math.floor(Math.random() * UPGRADE_CATALOG.length)]
+  ];
+  slotState.displayDigits = [1 + (now % 9), 1 + ((now + 3) % 9), 1 + ((now + 6) % 9)];
+  slotState.outcome = rolled.outcome;
+  slotState.rewardItem = rolled.rewardItem;
+  slotState.resolvedAt = 0;
+  slotState.autoCloseAt = 0;
+
+  const modalEl = document.getElementById("slotModal");
+  if (modalEl) modalEl.classList.remove("ultra-x-glow");
 
   const badgeEl = document.getElementById("levelUpBadge");
-  if (badgeEl) badgeEl.textContent = `УРОВЕНЬ ${playerLevel}!`;
-
-  for (let i = 0; i < 2; i++) {
-    const item = currentChoices[i];
-    const curLvl = getUpgradeCurrentLevel(item.id);
-    const iconEl = document.getElementById(`choiceIcon${i}`);
-    const tagEl = document.getElementById(`choiceTag${i}`);
-    const titleEl = document.getElementById(`choiceTitle${i}`);
-    const descEl = document.getElementById(`choiceDesc${i}`);
-
-    if (iconEl) {
-      iconEl.textContent = item.icon;
-      iconEl.style.color = item.color;
-      iconEl.style.borderColor = item.color;
-    }
-
-    if (tagEl) {
-      tagEl.className = "choice-tag";
-      if (curLvl > 0) {
-        tagEl.classList.add("upgrade");
-        tagEl.textContent = `УЛУЧШЕНИЕ: УР. ${curLvl} → ${curLvl + 1}`;
-      } else if (item.kind === "buff") {
-        tagEl.classList.add("buff");
-        tagEl.textContent = "ПАССИВНЫЙ БАФФ";
-      } else {
-        tagEl.textContent = "НОВОЕ ОРУЖИЕ";
-      }
-    }
-
-    if (titleEl) titleEl.textContent = item.name;
-    if (descEl) descEl.textContent = curLvl > 0 ? item.upgradeDesc : item.newDesc;
+  if (badgeEl) {
+    badgeEl.textContent = slotState.trigger === "levelup" ? `LVL ${playerLevel}` : "OVERDRIVE";
   }
+
+  const contBtn = document.getElementById("slotContinueBtn");
+  if (contBtn) contBtn.classList.add("hidden");
+
+  for (let i = 0; i < 3; i++) {
+    setSlotColumnColor(i, SPIN_PALETTE[i % SPIN_PALETTE.length], false);
+    updateSlotReelDOM(i, slotState.displayItems[i], slotState.displayDigits[i], "spinning", "");
+  }
+  updateSlotLeverUI();
+}
+
+function openLevelUpModal(trigger = "levelup") {
+  isLevelUpPaused = true;
+  isPointerDown = false;
+  player.targetX = player.x;
+  player.targetY = player.y;
+  pauseStartTime = performance.now();
+  slotState.trigger = trigger;
+
+  startSlotSpin(false);
 
   if (levelUpOverlay) {
     levelUpOverlay.classList.remove("hidden");
   }
 }
 
-function applyUpgradeItem(item) {
-  if (item.kind === "weapon") {
-    const prev = player.weapons[item.id] || 0;
-    player.weapons[item.id] = prev + 1;
-    if (prev === 0) {
-      weaponTimers[item.id] = 0; // Чтобы новое оружие выстрелило сразу после выбора
-    }
-    upgradeBanner = { text: `${item.name.toUpperCase()} — УР. ${prev + 1}!`, timer: 180 };
-  } else {
-    const prev = player.buffs[item.id] || 0;
-    player.buffs[item.id] = prev + 1;
+function triggerSplashSuperStrike() {
+  const baseDmg = player.damage * player.dmgMult;
+  const splashDmg = Math.max(1.2, baseDmg * 1.15);
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    dealDamageToEnemy(e, splashDmg, "#67e8f9");
+    spawnParticles(e.x, e.y, "#f472b6", 8);
+    spawnParticles(e.x, e.y, "#67e8f9", 8);
+  }
+  activeBeams.push({
+    kind: "splash",
+    x: player.x,
+    y: player.y,
+    maxR: 1150,
+    life: 44,
+    maxLife: 44
+  });
+  addFloatingText(player.x, player.y - 60, "SPLASH!", "#67e8f9");
+  checkAndHandleDeadEnemies();
+}
 
-    if (item.id === "buff_damage") {
-      player.dmgMult += 0.18;
-    } else if (item.id === "buff_haste") {
-      player.hasteMult += 0.14;
-    } else if (item.id === "buff_hp") {
-      player.maxHp += 25;
-      player.hp = Math.min(player.maxHp, player.hp + 35);
-    } else if (item.id === "buff_speed") {
-      player.speed *= 1.15;
-    } else if (item.id === "buff_defense") {
-      player.armor = Math.min(0.6, player.armor + 0.05);
-      player.magnetMult += 0.35;
+function applyUpgradeItem(item, levelsToGain = 1) {
+  if (!item) return;
+  for (let step = 0; step < levelsToGain; step++) {
+    if (item.kind === "weapon") {
+      const prev = player.weapons[item.id] || 0;
+      player.weapons[item.id] = prev + 1;
+      if (prev === 0) {
+        weaponTimers[item.id] = 0;
+      }
+    } else {
+      const prev = player.buffs[item.id] || 0;
+      player.buffs[item.id] = prev + 1;
+
+      if (item.id === "buff_damage") {
+        player.dmgMult += 0.18;
+      } else if (item.id === "buff_haste") {
+        player.hasteMult += 0.14;
+      } else if (item.id === "buff_hp") {
+        player.maxHp += 25;
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+      } else if (item.id === "buff_speed") {
+        player.speed *= 1.15;
+      } else if (item.id === "buff_defense") {
+        player.armor = Math.min(0.6, player.armor + 0.05);
+        player.magnetMult += 0.35;
+      } else if (item.id === "buff_crit") {
+        player.critChance = Math.min(0.75, (player.critChance || 0) + 0.12);
+      } else if (item.id === "buff_regen") {
+        player.regenAmount = (player.regenAmount || 0) + (prev === 0 ? 2.0 : 1.5);
+      } else if (item.id === "buff_greed") {
+        player.xpMult = (player.xpMult || 1.0) + 0.22;
+        player.coinBonus = (player.coinBonus || 0) + 0.18;
+      }
     }
-    upgradeBanner = { text: `${item.name.toUpperCase()} — УР. ${prev + 1}!`, timer: 180 };
+  }
+
+  const newLvl = getUpgradeCurrentLevel(item.id);
+  const prefix = levelsToGain > 1 ? "⚡ ULTRA X // " : "";
+  upgradeBanner = { text: `${prefix}${item.name.toUpperCase()} LV.${newLvl}!`, timer: 190 };
+}
+
+function resolveSlotSpinOutcome(now) {
+  slotState.spinning = false;
+  slotState.resolvedAt = now;
+  slotState.autoCloseAt = 0;
+
+  const modalEl = document.getElementById("slotModal");
+  const badgeEl = document.getElementById("levelUpBadge");
+  const contBtn = document.getElementById("slotContinueBtn");
+  const item = slotState.rewardItem;
+  const digits = slotState.finalDigits || [7, 3, 5];
+
+  // Проверяем комбо цифр (2 одинаковые = +XP, 3 одинаковые = +XP и SPLASH! супер-удар)
+  const d0 = digits[0], d1 = digits[1], d2 = digits[2];
+  const isDigitTriple = d0 === d1 && d1 === d2;
+  const isDigitPair = !isDigitTriple && (d0 === d1 || d1 === d2 || d0 === d2);
+  const matchedDigit = d0 === d1 ? d0 : d1 === d2 ? d1 : d0 === d2 ? d0 : -1;
+
+  if (isDigitTriple) {
+    addPlayerXp(3.5, false);
+    pendingSplashStrike = true;
+  } else if (isDigitPair) {
+    addPlayerXp(1.6, false);
+  }
+
+  const getBadgeComboClass = (idx) => {
+    if (isDigitTriple) return "badge-combo-3";
+    if (isDigitPair && digits[idx] === matchedDigit) return "badge-combo-2";
+    return "";
+  };
+
+  // На LVL UP не подсвечиваем комбо улучшений — игрок сам выбирает любой из 3 слотов кликом!
+  if (slotState.trigger === "levelup") {
+    if (badgeEl) {
+      badgeEl.textContent = isDigitTriple ? "SPLASH! X3 • ВЫБЕРИ 1" : "ВЫБЕРИ СЛОТ";
+    }
+    for (let i = 0; i < 3; i++) {
+      const slotItem = slotState.finalItems[i];
+      setSlotColumnColor(i, slotItem.color, false, true);
+      updateSlotReelDOM(i, slotItem, digits[i], "", getBadgeComboClass(i));
+    }
+    if (contBtn) contBtn.classList.add("hidden");
+    updateSlotLeverUI();
+    return;
+  }
+
+  // Для случайных слотов от убийств (trigger === "kill") оставляем авто-комбо (2x / 3x ULTRA X)
+  if (slotState.outcome === "ultra" && item) {
+    applyUpgradeItem(item, 2);
+    if (modalEl) modalEl.classList.add("ultra-x-glow");
+    if (badgeEl) badgeEl.textContent = isDigitTriple ? "ULTRA X + SPLASH!" : "ULTRA X!";
+    for (let i = 0; i < 3; i++) {
+      setSlotColumnColor(i, item.color, true, false);
+      updateSlotReelDOM(i, slotState.finalItems[i], digits[i], "ultra-matched", getBadgeComboClass(i));
+    }
+  } else if (slotState.outcome === "pair" && item) {
+    applyUpgradeItem(item, 1);
+    if (badgeEl) badgeEl.textContent = isDigitTriple ? "SPLASH! + BOOST" : "BOOST!";
+    for (let i = 0; i < 3; i++) {
+      const isMatch = slotState.finalItems[i].id === item.id;
+      setSlotColumnColor(i, isMatch ? item.color : "#475569", false, false);
+      updateSlotReelDOM(i, slotState.finalItems[i], digits[i], isMatch ? "matched" : "dimmed", getBadgeComboClass(i));
+    }
+  } else {
+    if (badgeEl) {
+      badgeEl.textContent = isDigitTriple ? "SPLASH! X3" : isDigitPair ? "DIGIT COMBO +XP" : "NO LOCK";
+    }
+    for (let i = 0; i < 3; i++) {
+      setSlotColumnColor(i, "#475569", false, false);
+      updateSlotReelDOM(i, slotState.finalItems[i], digits[i], "dimmed", getBadgeComboClass(i));
+    }
+  }
+
+  if (contBtn) contBtn.classList.remove("hidden");
+  updateSlotLeverUI();
+}
+
+function updateSlotMachine(now) {
+  if (!isLevelUpPaused || !slotState.spinning) return;
+
+  let allStopped = true;
+  for (let i = 0; i < 3; i++) {
+    if (!slotState.stopped[i]) {
+      if (now >= slotState.stopTimes[i]) {
+        slotState.stopped[i] = true;
+        slotState.displayItems[i] = slotState.finalItems[i];
+        slotState.displayDigits[i] = slotState.finalDigits[i];
+        setSlotColumnColor(i, slotState.finalItems[i].color, false);
+        updateSlotReelDOM(i, slotState.finalItems[i], slotState.finalDigits[i], "", "");
+      } else {
+        allStopped = false;
+        const timeLeft = slotState.stopTimes[i] - now;
+        const stepMs = timeLeft < 450 ? 115 : timeLeft < 950 ? 80 : 52;
+        if (Math.floor(now / stepMs) !== Math.floor((now - 16) / stepMs)) {
+          const rnd = UPGRADE_CATALOG[Math.floor(Math.random() * UPGRADE_CATALOG.length)];
+          const rndDigit = 1 + Math.floor(Math.random() * 9);
+          slotState.displayItems[i] = rnd;
+          slotState.displayDigits[i] = rndDigit;
+          const colorIdx = (Math.floor(now / stepMs) + i * 2) % SPIN_PALETTE.length;
+          setSlotColumnColor(i, SPIN_PALETTE[colorIdx], false);
+          updateSlotReelDOM(i, rnd, rndDigit, "spinning", "");
+        }
+      }
+    }
+  }
+  if (allStopped) {
+    resolveSlotSpinOutcome(now);
   }
 }
 
-function selectUpgradeChoice(index) {
-  if (!isLevelUpPaused || !currentChoices[index]) return;
-  const elapsed = performance.now() - pauseStartTime;
-  if (elapsed > 0 && elapsed < 1400) return; // задержка ~1.4с, чтобы успеть прочитать карточки
-  const chosen = currentChoices[index];
-  applyUpgradeItem(chosen);
+function pullSlotLever() {
+  if (!isLevelUpPaused || slotState.spinning || slotState.trigger !== "levelup") return;
+  const cost = getSlotSpinCost();
+  if (saveData.coins < cost) return;
 
-  // Компенсируем время паузы для всех активных таймеров
+  saveData.coins -= cost;
+  sessionSlotSpins++;
+  saveProgress();
+
+  const leverBtn = document.getElementById("slotLeverBtn");
+  if (leverBtn) {
+    leverBtn.classList.add("pulled");
+    setTimeout(() => leverBtn.classList.remove("pulled"), 260);
+  }
+
+  startSlotSpin(true);
+}
+
+function closeSlotModal() {
+  if (!isLevelUpPaused) return;
+  if (slotState.spinning) return;
+
   const now = performance.now();
   const pausedFor = Math.max(0, now - pauseStartTime);
   if (player.invulnUntil > pauseStartTime) player.invulnUntil += pausedFor;
@@ -805,12 +1309,35 @@ function selectUpgradeChoice(index) {
   if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
   lastSpawnTime += pausedFor;
 
-  pendingLevelUps = Math.max(0, pendingLevelUps - 1);
+  if (slotState.trigger === "levelup") {
+    pendingLevelUps = Math.max(0, pendingLevelUps - 1);
+  }
+
+  if (pendingSplashStrike) {
+    pendingSplashStrike = false;
+    triggerSplashSuperStrike();
+  }
+
   if (pendingLevelUps > 0) {
-    openLevelUpModal();
+    openLevelUpModal("levelup");
   } else {
+    isPointerDown = false;
+    player.targetX = player.x;
+    player.targetY = player.y;
     isLevelUpPaused = false;
     if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
+  }
+}
+
+// Выбор одного из 3 слотов кликом при LVL UP
+function selectUpgradeChoice(index) {
+  if (!isLevelUpPaused || slotState.spinning) return;
+  if (slotState.trigger === "levelup") {
+    const chosen = slotState.finalItems[index] || slotState.finalItems[0];
+    if (chosen) {
+      applyUpgradeItem(chosen, 1);
+    }
+    closeSlotModal();
   }
 }
 
@@ -877,7 +1404,12 @@ function spawnParticles(x, y, color, count = 10) {
 }
 
 function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
-  enemy.health -= dmg;
+  let finalDmg = dmg;
+  if (player.critChance > 0 && Math.random() < player.critChance) {
+    finalDmg *= 2.0;
+    hitColor = "#facc15";
+  }
+  enemy.health -= finalDmg;
   spawnParticles(enemy.x, enemy.y, hitColor, 3);
 }
 
@@ -885,18 +1417,20 @@ function checkAndHandleDeadEnemies() {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const enemy = enemies[i];
     if (enemy.health <= 0) {
-      spawnParticles(enemy.x, enemy.y, enemy.isBoss ? "#f43f5e" : "#fb923c", enemy.isBoss ? 36 : 12);
+      const wasBoss = Boolean(enemy.isBoss);
+      spawnParticles(enemy.x, enemy.y, wasBoss ? "#f43f5e" : "#fb923c", wasBoss ? 36 : 12);
       spawnEnemyDrops(enemy);
       score += enemy.scoreValue || 1;
-      const xpGain = enemy.isBoss ? 14 : (enemy.xpValue !== undefined ? enemy.xpValue : (enemy.scoreValue || 1));
+      const xpGain = wasBoss ? 14 : (enemy.xpValue !== undefined ? enemy.xpValue : (enemy.scoreValue || 1));
 
-      if (enemy.isBoss) {
+      if (wasBoss) {
         activeBoss = null;
         nextBossScore = score + (bossCounter === 1 ? 240 : 300);
         addFloatingText(enemy.x, enemy.y, "БОСС ПОВЕРЖЕН!", "#fde047");
       }
       enemies.splice(i, 1);
       addPlayerXp(xpGain);
+      maybeTriggerKillSlot(wasBoss);
     }
   }
 }
@@ -1214,6 +1748,128 @@ function updatePlayerWeapons(now) {
     }
   }
 
+  // 13. ФАЗОВЫЙ БУМЕРАНГ (boomerang)
+  if (player.weapons.boomerang && nearest) {
+    const lvl = player.weapons.boomerang;
+    const cd = (1750 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    if (now - (weaponTimers.boomerang || 0) >= cd) {
+      weaponTimers.boomerang = now;
+      const count = 1 + Math.floor((lvl - 1) / 2);
+      const baseA = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      const dmg = baseDmg * (1.35 + (lvl - 1) * 0.3);
+      for (let i = 0; i < count; i++) {
+        const a = baseA + (i - (count - 1) / 2) * 0.28;
+        boomerangs.push({
+          x: player.x,
+          y: player.y,
+          vx: Math.cos(a) * 6.2,
+          vy: Math.sin(a) * 6.2,
+          returning: false,
+          distTraveled: 0,
+          maxDist: 340 + lvl * 28,
+          size: 20,
+          spin: 0,
+          damage: dmg,
+          life: 240
+        });
+      }
+    }
+  }
+
+  // 14. КРИО-ВОЛНА (cryo_pulse)
+  if (player.weapons.cryo_pulse) {
+    const lvl = player.weapons.cryo_pulse;
+    const cd = (2750 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    if (now - (weaponTimers.cryo_pulse || 0) >= cd) {
+      weaponTimers.cryo_pulse = now;
+      const maxR = 220 + lvl * 24;
+      const dmg = baseDmg * (1.05 + (lvl - 1) * 0.28);
+      const slowDur = 2600 + lvl * 350;
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (Math.hypot(e.x - player.x, e.y - player.y) <= maxR + e.size) {
+          dealDamageToEnemy(e, dmg, "#67e8f9");
+          e.slowUntil = now + slowDur;
+        }
+      }
+      activeBeams.push({ kind: "cryo", x: player.x, y: player.y, maxR, life: 36, maxLife: 36 });
+    }
+  }
+
+  // 15. ГРАВИ-ВИХРЬ (vortex)
+  if (player.weapons.vortex && enemies.length > 0) {
+    const lvl = player.weapons.vortex;
+    const cd = (3400 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    if (now - (weaponTimers.vortex || 0) >= cd) {
+      weaponTimers.vortex = now;
+      const target = nearest || enemies[0];
+      if (target) {
+        const life = 180 + lvl * 22;
+        vortexes.push({
+          x: target.x,
+          y: target.y,
+          radius: 135 + lvl * 14,
+          pullStrength: 1.35 + lvl * 0.18,
+          damage: baseDmg * (0.55 + (lvl - 1) * 0.18),
+          life,
+          maxLife: life
+        });
+      }
+    }
+  }
+
+  // 16. АВТО-ТУРЕЛЬ (laser_turret)
+  if (player.weapons.laser_turret) {
+    const lvl = player.weapons.laser_turret;
+    const cd = (4200 * Math.pow(0.92, lvl - 1)) / totalHaste;
+    if (now - (weaponTimers.laser_turret || 0) >= cd) {
+      weaponTimers.laser_turret = now;
+      if (turrets.length >= 2 + Math.floor(lvl / 2)) {
+        turrets.shift();
+      }
+      const life = 420 + lvl * 45;
+      turrets.push({
+        x: player.x + (Math.random() - 0.5) * 40,
+        y: player.y + (Math.random() - 0.5) * 40,
+        size: 20,
+        fireInterval: Math.max(240, 560 - lvl * 45),
+        lastShot: now,
+        damage: baseDmg * (0.85 + (lvl - 1) * 0.24),
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  // 17. РИКОШЕТ-ДИСК (ricochet)
+  if (player.weapons.ricochet && nearest) {
+    const lvl = player.weapons.ricochet;
+    const cd = (1650 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    if (now - (weaponTimers.ricochet || 0) >= cd) {
+      weaponTimers.ricochet = now;
+      const a = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+      ricochets.push({
+        x: player.x,
+        y: player.y,
+        vx: Math.cos(a) * 5.8,
+        vy: Math.sin(a) * 5.8,
+        size: 15,
+        bouncesLeft: 2 + lvl,
+        damage: baseDmg * (1.2 + (lvl - 1) * 0.26),
+        lastHitEnemy: null,
+        life: 210
+      });
+    }
+  }
+
+  // Пассивный нано-ремонт (buff_regen)
+  if (player.regenAmount > 0 && now - (player.lastRegenTime || 0) >= 1200) {
+    player.lastRegenTime = now;
+    if (player.hp < player.maxHp) {
+      player.hp = Math.min(player.maxHp, player.hp + player.regenAmount);
+    }
+  }
+
   checkAndHandleDeadEnemies();
 }
 
@@ -1519,7 +2175,7 @@ function spawnEnemyDrops(enemy) {
     return;
   }
 
-  if (Math.random() < (enemy.coinChance || 0.45)) {
+  if (Math.random() < Math.min(0.95, (enemy.coinChance || 0.45) + (player.coinBonus || 0))) {
     drops.push({
       x: enemy.x,
       y: enemy.y,
@@ -1667,6 +2323,129 @@ function updateBulletsAndProjectiles(now) {
     }
   }
 
+  // Фазовые бумеранги
+  for (let i = boomerangs.length - 1; i >= 0; i--) {
+    const bm = boomerangs[i];
+    bm.life--;
+    bm.spin += 0.22;
+    if (bm.life <= 0) {
+      boomerangs.splice(i, 1);
+      continue;
+    }
+    if (!bm.returning) {
+      bm.x += bm.vx;
+      bm.y += bm.vy;
+      bm.distTraveled += Math.hypot(bm.vx, bm.vy);
+      if (bm.distTraveled >= bm.maxDist) bm.returning = true;
+    } else {
+      const dx = player.x - bm.x;
+      const dy = player.y - bm.y;
+      const d = Math.hypot(dx, dy);
+      if (d < player.size + 18) {
+        boomerangs.splice(i, 1);
+        continue;
+      }
+      bm.x += (dx / d) * 6.8;
+      bm.y += (dy / d) * 6.8;
+    }
+    if (bm.life % 7 === 0) {
+      for (let j = 0; j < enemies.length; j++) {
+        const e = enemies[j];
+        if (Math.hypot(e.x - bm.x, e.y - bm.y) <= bm.size + e.size) {
+          dealDamageToEnemy(e, bm.damage * 0.65, "#22d3ee");
+        }
+      }
+    }
+  }
+
+  // Грави-вихри (стягивают врагов и наносят урон)
+  for (let i = vortexes.length - 1; i >= 0; i--) {
+    const vx = vortexes[i];
+    vx.life--;
+    if (vx.life <= 0) {
+      vortexes.splice(i, 1);
+      continue;
+    }
+    for (let j = 0; j < enemies.length; j++) {
+      const e = enemies[j];
+      const dx = vx.x - e.x;
+      const dy = vx.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= vx.radius + e.size && d > 4) {
+        if (!e.isBoss) {
+          e.x += (dx / d) * vx.pullStrength;
+          e.y += (dy / d) * vx.pullStrength;
+        }
+        if (vx.life % 16 === 0) {
+          dealDamageToEnemy(e, vx.damage, "#c084fc");
+        }
+      }
+    }
+  }
+
+  // Авто-турели
+  for (let i = turrets.length - 1; i >= 0; i--) {
+    const tr = turrets[i];
+    tr.life--;
+    if (tr.life <= 0) {
+      turrets.splice(i, 1);
+      continue;
+    }
+    if (now - tr.lastShot >= tr.fireInterval && enemies.length > 0) {
+      const target = findNearestEnemy(tr.x, tr.y);
+      if (target) {
+        tr.lastShot = now;
+        const a = Math.atan2(target.y - tr.y, target.x - tr.x);
+        bullets.push({
+          x: tr.x,
+          y: tr.y,
+          size: 11,
+          speed: 5.8,
+          angle: a,
+          pierceCount: 1,
+          damage: tr.damage,
+          color: "#34d399"
+        });
+      }
+    }
+  }
+
+  // Рикошет-диски
+  for (let i = ricochets.length - 1; i >= 0; i--) {
+    const rc = ricochets[i];
+    rc.life--;
+    if (rc.life <= 0 || rc.x < -50 || rc.x > GAME_WIDTH + 50 || rc.y < -50 || rc.y > GAME_HEIGHT + 50) {
+      ricochets.splice(i, 1);
+      continue;
+    }
+    rc.x += rc.vx;
+    rc.y += rc.vy;
+    for (let j = 0; j < enemies.length; j++) {
+      const e = enemies[j];
+      if (e === rc.lastHitEnemy) continue;
+      if (Math.hypot(e.x - rc.x, e.y - rc.y) <= rc.size + e.size) {
+        dealDamageToEnemy(e, rc.damage, "#f472b6");
+        rc.lastHitEnemy = e;
+        rc.bouncesLeft--;
+        if (rc.bouncesLeft <= 0) {
+          ricochets.splice(i, 1);
+          break;
+        }
+        const nextSet = new Set([e]);
+        const nextTarget = findNearestEnemy(rc.x, rc.y, nextSet);
+        if (nextTarget) {
+          const na = Math.atan2(nextTarget.y - rc.y, nextTarget.x - rc.x);
+          rc.vx = Math.cos(na) * 5.8;
+          rc.vy = Math.sin(na) * 5.8;
+        } else {
+          rc.vx = -rc.vx;
+          rc.vy = -rc.vy;
+        }
+        break;
+      }
+    }
+  }
+
   // Вражеские пули
   for (let i = enemyBullets.length - 1; i >= 0; i--) {
     const eb = enemyBullets[i];
@@ -1703,8 +2482,9 @@ function steerEnemyWithLead(enemy, distance, spd, turnRate = 0.05) {
     enemy.moveAngle += step;
   }
 
-  enemy.x += Math.cos(enemy.moveAngle) * spd;
-  enemy.y += Math.sin(enemy.moveAngle) * spd;
+  const slowMult = enemy.slowUntil && performance.now() < enemy.slowUntil ? 0.5 : 1.0;
+  enemy.x += Math.cos(enemy.moveAngle) * spd * slowMult;
+  enemy.y += Math.sin(enemy.moveAngle) * spd * slowMult;
 }
 
 function updateEnemies(now) {
@@ -1906,6 +2686,51 @@ function drawZonesAndMines(now) {
     ctx.fillStyle = Math.sin(now * 0.006) > 0 ? "#ef4444" : "#fef08a";
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Грави-вихри
+  for (const vx of vortexes) {
+    ctx.save();
+    ctx.translate(vx.x, vx.y);
+    const fade = Math.min(1, vx.life / 40);
+    ctx.globalAlpha = 0.72 * fade;
+    const spin = now * 0.004;
+    ctx.strokeStyle = "#c084fc";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, vx.radius * (0.92 + 0.08 * Math.sin(now * 0.005)), 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(88, 28, 135, 0.45)";
+    ctx.beginPath();
+    ctx.arc(0, 0, vx.radius * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#090d16";
+    ctx.strokeStyle = "#e879f9";
+    ctx.lineWidth = 2.5;
+    drawRegularPolygon(ctx, 0, 0, 22, 6, spin);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Авто-турели
+  for (const tr of turrets) {
+    ctx.save();
+    ctx.translate(tr.x, tr.y);
+    ctx.fillStyle = "#065f46";
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 3;
+    drawRegularPolygon(ctx, 0, 0, tr.size, 6, now * 0.002);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#a7f3d0";
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -2134,6 +2959,34 @@ function drawBulletsAndBeams() {
     ctx.restore();
   }
 
+  // Фазовые бумеранги
+  for (const bm of boomerangs) {
+    ctx.save();
+    ctx.translate(bm.x, bm.y);
+    ctx.rotate(bm.spin);
+    ctx.strokeStyle = "#22d3ee";
+    ctx.fillStyle = "rgba(34, 211, 238, 0.35)";
+    ctx.lineWidth = 3.5;
+    drawRegularPolygon(ctx, 0, 0, bm.size, 4, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Рикошет-диски
+  for (const rc of ricochets) {
+    ctx.save();
+    ctx.translate(rc.x, rc.y);
+    ctx.fillStyle = "#f472b6";
+    ctx.strokeStyle = "#fbcfe8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, rc.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Лучи, молнии, взрывы и силовые волны
   for (const bm of activeBeams) {
     ctx.save();
@@ -2208,13 +3061,15 @@ function drawBulletsAndBeams() {
       ctx.moveTo(bm.x1, bm.y1);
       ctx.lineTo(bm.x2, bm.y2);
       ctx.stroke();
-    } else if (bm.kind === "shockwave") {
+    } else if (bm.kind === "shockwave" || bm.kind === "cryo") {
       const progress = 1 - bm.life / bm.maxLife;
       const curR = bm.maxR * progress;
-      ctx.strokeStyle = "#2dd4bf";
+      ctx.strokeStyle = bm.kind === "cryo" ? "#67e8f9" : "#2dd4bf";
+      ctx.fillStyle = bm.kind === "cryo" ? "rgba(103, 232, 249, 0.14)" : "transparent";
       ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.arc(bm.x, bm.y, curR, 0, Math.PI * 2);
+      if (bm.kind === "cryo") ctx.fill();
       ctx.stroke();
     } else if (bm.kind === "strike" || bm.kind === "explosion") {
       ctx.fillStyle = bm.kind === "strike" ? "rgba(250, 204, 21, 0.38)" : "rgba(239, 68, 68, 0.35)";
@@ -2224,6 +3079,36 @@ function drawBulletsAndBeams() {
       ctx.arc(bm.x, bm.y, bm.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (bm.kind === "splash") {
+      // Перламутровый сверкающий SPLASH!-удар на всё поле
+      const progress = 1 - bm.life / bm.maxLife;
+      const r1 = bm.maxR * progress;
+      const r2 = bm.maxR * Math.max(0, progress - 0.14);
+      ctx.shadowColor = "#67e8f9";
+      ctx.shadowBlur = 32;
+      ctx.strokeStyle = "#a5f3fc";
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(bm.x, bm.y, r1, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#f472b6";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(bm.x, bm.y, r2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Сияющие лучи-вспышки из центра
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 3;
+      for (let k = 0; k < 12; k++) {
+        const a = (Math.PI * 2 * k) / 12 + progress * 0.6;
+        ctx.beginPath();
+        ctx.moveTo(bm.x + Math.cos(a) * (r2 * 0.7), bm.y + Math.sin(a) * (r2 * 0.7));
+        ctx.lineTo(bm.x + Math.cos(a) * (r1 * 1.04), bm.y + Math.sin(a) * (r1 * 1.04));
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
     }
     ctx.restore();
   }
@@ -2321,7 +3206,7 @@ function drawHUD(now) {
 
   ctx.font = "bold 30px Arial";
   ctx.fillStyle = "#ffd84d";
-  ctx.fillText(`COINS: ${runCoins}`, 28, 172);
+  ctx.fillText(`COINS: ${saveData.coins}`, 28, 172);
 
   // 4. Значки собранного арсенала оружия
   const weaponEntries = Object.entries(player.weapons);
@@ -2428,6 +3313,11 @@ function applySelectedShipStats() {
   player.dmgMult = 1.0;
   player.hasteMult = 1.0;
   player.magnetMult = 1.0;
+  player.critChance = 0.0;
+  player.regenAmount = 0.0;
+  player.xpMult = 1.0;
+  player.coinBonus = 0.0;
+  player.lastRegenTime = 0;
   player.weapons = { blaster: 1 };
   player.buffs = {};
 }
@@ -2447,6 +3337,9 @@ function resetBattleState() {
 
   score = 0;
   runCoins = 0;
+  sessionSlotSpins = 0;
+  recentKillTimestamps = [];
+  pendingSplashStrike = false;
   bgOffsetX = 0;
   bgOffsetY = 0;
   bgVelX = 0;
@@ -2465,6 +3358,10 @@ function resetBattleState() {
   missiles = [];
   mines = [];
   plasmaZones = [];
+  boomerangs = [];
+  vortexes = [];
+  turrets = [];
+  ricochets = [];
   activeBeams = [];
   enemyBullets = [];
   enemies = [];
@@ -2490,7 +3387,6 @@ function startGame() {
   pauseOverlay.classList.add("hidden");
   if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
   musicToggle.style.display = "flex";
-  pauseBtn.style.display = "flex";
 
   const playPromise = bgMusic.play();
   if (playPromise && typeof playPromise.catch === "function") {
@@ -2503,7 +3399,7 @@ function triggerGameOver() {
   isLevelUpPaused = false;
   isPaused = false;
   pauseOverlay.classList.add("hidden");
-  pauseBtn.style.display = "none";
+  musicToggle.style.display = "none";
   if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
 
   if (score > saveData.highScore) {
@@ -2529,7 +3425,6 @@ function goHome() {
   isLevelUpPaused = false;
   isPaused = false;
   musicToggle.style.display = "none";
-  pauseBtn.style.display = "none";
   gameOverOverlay.classList.add("hidden");
   pauseOverlay.classList.add("hidden");
   shopOverlay.classList.add("hidden");
@@ -2542,12 +3437,15 @@ function goHome() {
 }
 
 function toggleMusic() {
+  const musicLbl = document.getElementById("pauseMusicLabel");
   if (bgMusic.paused) {
     bgMusic.play();
-    musicToggleImg.src = "on.png";
+    if (musicToggleImg) musicToggleImg.src = "on.png";
+    if (musicLbl) musicLbl.textContent = "МУЗЫКА: ВКЛ";
   } else {
     bgMusic.pause();
-    musicToggleImg.src = "off.png";
+    if (musicToggleImg) musicToggleImg.src = "off.png";
+    if (musicLbl) musicLbl.textContent = "МУЗЫКА: ВЫКЛ";
   }
 }
 
@@ -2556,6 +3454,9 @@ function gameLoop(now = performance.now()) {
   drawBackground();
 
   if (gameStarted) {
+    if (isLevelUpPaused) {
+      updateSlotMachine(now);
+    }
     if (!gameOver && !isLevelUpPaused && !isPaused) {
       const nextX = player.x + (player.targetX - player.x) * player.speed;
       const nextY = player.y + (player.targetY - player.y) * player.speed;
@@ -2600,8 +3501,10 @@ function gameLoop(now = performance.now()) {
 }
 
 // ============================================================================
-// 12. ВВОД (МЫШЬ + СЕНСОРНЫЙ ЭКРАН) И МАСШТАБИРОВАНИЕ 9:16
+// 12. ВВОД (МЫШЬ ПО ЗАЖАТИЮ ЛКМ + СЕНСОРНЫЙ ЭКРАН) И МАСШТАБИРОВАНИЕ 9:16
 // ============================================================================
+let isPointerDown = false;
+
 function updatePlayerPosition(clientX, clientY) {
   if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
   const rect = canvas.getBoundingClientRect();
@@ -2612,12 +3515,30 @@ function updatePlayerPosition(clientX, clientY) {
   player.angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
 }
 
+canvas.addEventListener("mousedown", event => {
+  if (event.button === 0) {
+    isPointerDown = true;
+    updatePlayerPosition(event.clientX, event.clientY);
+  }
+});
+
 canvas.addEventListener("mousemove", event => {
-  updatePlayerPosition(event.clientX, event.clientY);
+  if (isPointerDown) {
+    updatePlayerPosition(event.clientX, event.clientY);
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  isPointerDown = false;
+});
+
+window.addEventListener("blur", () => {
+  isPointerDown = false;
 });
 
 canvas.addEventListener("touchstart", event => {
   if (event.touches.length > 0) {
+    isPointerDown = true;
     updatePlayerPosition(event.touches[0].clientX, event.touches[0].clientY);
   }
 }, { passive: true });
@@ -2628,6 +3549,10 @@ canvas.addEventListener("touchmove", event => {
     updatePlayerPosition(event.touches[0].clientX, event.touches[0].clientY);
   }
 }, { passive: false });
+
+window.addEventListener("touchend", () => {
+  isPointerDown = false;
+});
 
 document.body.addEventListener("touchmove", event => {
   if (event.target.tagName !== "INPUT" && event.target.tagName !== "TEXTAREA") {
@@ -2650,6 +3575,20 @@ window.addEventListener("load", () => {
   if (idx >= 0) previewShipIndex = idx;
   updateMenuUI();
   resizeCanvas();
+
+  // 3-секундный загрузочный экран с красным лазером
+  if (bootOverlay && bootLaserFill) {
+    setTimeout(() => {
+      bootLaserFill.style.width = "100%";
+    }, 80);
+    setTimeout(() => {
+      bootOverlay.classList.add("fade-out");
+    }, 2450);
+    setTimeout(() => {
+      bootOverlay.classList.add("hidden");
+    }, 2950);
+  }
+
   requestAnimationFrame(gameLoop);
 });
 
