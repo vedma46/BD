@@ -51,47 +51,72 @@ const SHIPS = [
   {
     id: "scout",
     name: "SCOUT MK-I",
-    role: "Сбалансированный перехватчик",
+    role: "КЛАСС: ЛОВКОСТЬ • Скорость и темп атаки",
     spriteKey: "ship_scout",
     price: 0,
-    maxHp: 100,
+    agi: 92,
+    str: 45,
+    int: 50,
+    maxHp: 95,
     damage: 1.0,
-    fireCooldown: 340,
-    moveSpeed: 0.013,
-    armor: 0.0
-  },
-  {
-    id: "stinger",
-    name: "STINGER X-9",
-    role: "Скоростной штурмовик",
-    spriteKey: "ship_stinger",
-    price: 150,
-    maxHp: 75,
-    damage: 1.0,
-    fireCooldown: 230,
-    moveSpeed: 0.019,
-    armor: 0.05
+    fireCooldown: 250,
+    moveSpeed: 0.017,
+    armor: 0.05,
+    baseCrit: 0.05,
+    baseXpMult: 1.0,
+    baseMagnet: 1.0
   },
   {
     id: "titan",
     name: "TITAN AEGIS",
-    role: "Тяжёлый бронированный крейсер",
+    role: "КЛАСС: СИЛА • Мощный урон и тяжёлая броня",
     spriteKey: "ship_titan",
-    price: 350,
+    price: 150,
+    agi: 40,
+    str: 96,
+    int: 45,
     maxHp: 180,
     damage: 1.7,
-    fireCooldown: 420,
-    moveSpeed: 0.010,
-    armor: 0.25
+    fireCooldown: 400,
+    moveSpeed: 0.011,
+    armor: 0.25,
+    baseCrit: 0.0,
+    baseXpMult: 1.0,
+    baseMagnet: 1.0
+  },
+  {
+    id: "stinger",
+    name: "NEXUS X-9",
+    role: "КЛАСС: ИНТЕЛЛЕКТ • Энерго-крит и синтез XP",
+    spriteKey: "ship_stinger",
+    price: 350,
+    agi: 65,
+    str: 55,
+    int: 96,
+    maxHp: 115,
+    damage: 1.25,
+    fireCooldown: 300,
+    moveSpeed: 0.014,
+    armor: 0.12,
+    baseCrit: 0.16,
+    baseXpMult: 1.25,
+    baseMagnet: 1.35
   }
 ];
 
-// Каталог из 12 активных видов оружия и 5 пассивных улучшений
+const ATTR_META = {
+  agi: { icon: "»", label: "ЛОВКОСТЬ", cssClass: "attr-agi", color: "#2dd4bf" },
+  str: { icon: "⚔", label: "СИЛА", cssClass: "attr-str", color: "#f87171" },
+  int: { icon: "◈", label: "ИНТЕЛЛЕКТ", cssClass: "attr-int", color: "#c084fc" }
+};
+
+// Каталог из 17 активных видов оружия и 8 пассивных улучшений (разделены на Ловкость / Силу / Интеллект)
 const UPGRADE_CATALOG = [
   // --- АКТИВНОЕ ОРУЖИЕ (17 видов) ---
   {
     id: "blaster",
     kind: "weapon",
+    attr: "agi",
     name: "Авто-бластер",
     icon: "✦",
     color: "#38bdf8",
@@ -101,6 +126,7 @@ const UPGRADE_CATALOG = [
   {
     id: "orbitals",
     kind: "weapon",
+    attr: "str",
     name: "Орбитальные сферы",
     icon: "❂",
     color: "#a855f7",
@@ -110,6 +136,7 @@ const UPGRADE_CATALOG = [
   {
     id: "rear_cannon",
     kind: "weapon",
+    attr: "agi",
     name: "Кормовой лазер",
     icon: "«",
     color: "#f97316",
@@ -119,6 +146,7 @@ const UPGRADE_CATALOG = [
   {
     id: "missiles",
     kind: "weapon",
+    attr: "str",
     name: "Крылатая ракета",
     icon: "▲",
     color: "#ef4444",
@@ -128,6 +156,7 @@ const UPGRADE_CATALOG = [
   {
     id: "nova",
     kind: "weapon",
+    attr: "int",
     name: "Сверхновая",
     icon: "✺",
     color: "#fde047",
@@ -137,6 +166,7 @@ const UPGRADE_CATALOG = [
   {
     id: "lightning",
     kind: "weapon",
+    attr: "int",
     name: "Цепная молния",
     icon: "⚡",
     color: "#60a5fa",
@@ -146,6 +176,7 @@ const UPGRADE_CATALOG = [
   {
     id: "mines",
     kind: "weapon",
+    attr: "str",
     name: "Космо-мины",
     icon: "◉",
     color: "#fb923c",
@@ -155,6 +186,7 @@ const UPGRADE_CATALOG = [
   {
     id: "shockwave",
     kind: "weapon",
+    attr: "str",
     name: "Силовая волна",
     icon: "◎",
     color: "#2dd4bf",
@@ -164,6 +196,7 @@ const UPGRADE_CATALOG = [
   {
     id: "shotgun",
     kind: "weapon",
+    attr: "str",
     name: "Дробовик",
     icon: "⋮",
     color: "#f43f5e",
@@ -173,6 +206,7 @@ const UPGRADE_CATALOG = [
   {
     id: "railgun",
     kind: "weapon",
+    attr: "int",
     name: "Рельсотрон",
     icon: "━",
     color: "#e879f9",
@@ -182,6 +216,7 @@ const UPGRADE_CATALOG = [
   {
     id: "plasma_trail",
     kind: "weapon",
+    attr: "str",
     name: "Плазменный след",
     icon: "≈",
     color: "#4ade80",
@@ -191,6 +226,7 @@ const UPGRADE_CATALOG = [
   {
     id: "orbital_strike",
     kind: "weapon",
+    attr: "int",
     name: "Орбитальный удар",
     icon: "☄",
     color: "#facc15",
@@ -200,6 +236,7 @@ const UPGRADE_CATALOG = [
   {
     id: "boomerang",
     kind: "weapon",
+    attr: "agi",
     name: "Фазовый бумеранг",
     icon: "❖",
     color: "#22d3ee",
@@ -209,6 +246,7 @@ const UPGRADE_CATALOG = [
   {
     id: "cryo_pulse",
     kind: "weapon",
+    attr: "int",
     name: "Крио-импульс",
     icon: "❄",
     color: "#67e8f9",
@@ -218,6 +256,7 @@ const UPGRADE_CATALOG = [
   {
     id: "vortex",
     kind: "weapon",
+    attr: "int",
     name: "Грави-вихрь",
     icon: "۞",
     color: "#c084fc",
@@ -227,6 +266,7 @@ const UPGRADE_CATALOG = [
   {
     id: "laser_turret",
     kind: "weapon",
+    attr: "agi",
     name: "Авто-турель",
     icon: "⬡",
     color: "#34d399",
@@ -236,6 +276,7 @@ const UPGRADE_CATALOG = [
   {
     id: "ricochet",
     kind: "weapon",
+    attr: "agi",
     name: "Рикошет-диск",
     icon: "⟡",
     color: "#f472b6",
@@ -247,6 +288,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_damage",
     kind: "buff",
+    attr: "str",
     name: "Усилитель урона",
     icon: "⚔",
     color: "#f87171",
@@ -256,6 +298,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_haste",
     kind: "buff",
+    attr: "agi",
     name: "Ускоритель огня",
     icon: "⏱",
     color: "#38bdf8",
@@ -265,6 +308,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_hp",
     kind: "buff",
+    attr: "str",
     name: "Бронекорпус",
     icon: "✚",
     color: "#4ade80",
@@ -274,6 +318,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_speed",
     kind: "buff",
+    attr: "agi",
     name: "Форсаж",
     icon: "»",
     color: "#fde047",
@@ -283,6 +328,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_defense",
     kind: "buff",
+    attr: "int",
     name: "Щит и Магнит",
     icon: "◈",
     color: "#60a5fa",
@@ -292,6 +338,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_crit",
     kind: "buff",
+    attr: "int",
     name: "Крит-модуль",
     icon: "✵",
     color: "#facc15",
@@ -301,6 +348,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_regen",
     kind: "buff",
+    attr: "str",
     name: "Авто-ремонт",
     icon: "♻",
     color: "#4ade80",
@@ -310,6 +358,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_greed",
     kind: "buff",
+    attr: "agi",
     name: "Мародёр",
     icon: "⛃",
     color: "#fbbf24",
@@ -491,17 +540,27 @@ function drawRegularPolygon(c, x, y, radius, sides, rotation = 0) {
 }
 
 function drawShipSprite(c, shipId, size) {
+  // Чёткая белая обводка-ореол вокруг основного корабля, чтобы он отделялся от врагов
+  c.save();
+  c.shadowColor = "#ffffff";
+  c.shadowBlur = 14;
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 3.5;
+
   const spriteKey = `ship_${shipId}`;
   if (hasSprite(spriteKey)) {
+    c.beginPath();
+    c.arc(0, 0, size * 0.96, 0, Math.PI * 2);
+    c.stroke();
     c.drawImage(LOADED_IMAGES[spriteKey], -size, -size, size * 2, size * 2);
+    c.restore();
     return;
   }
 
   if (shipId === "stinger") {
-    c.save();
     c.fillStyle = "#0ea5e9";
-    c.strokeStyle = "#e0f2fe";
-    c.lineWidth = 3;
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 4;
     c.beginPath();
     c.moveTo(size * 1.15, 0);
     c.lineTo(-size * 0.9, -size * 0.95);
@@ -511,19 +570,17 @@ function drawShipSprite(c, shipId, size) {
     c.fill();
     c.stroke();
 
-    c.fillStyle = "#38bdf8";
+    c.fillStyle = "#c084fc";
     c.beginPath();
     c.moveTo(size * 0.45, 0);
     c.lineTo(-size * 0.25, -size * 0.28);
     c.lineTo(-size * 0.25, size * 0.28);
     c.closePath();
     c.fill();
-    c.restore();
   } else if (shipId === "titan") {
-    c.save();
     c.fillStyle = "#d97706";
-    c.strokeStyle = "#fef08a";
-    c.lineWidth = 4;
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 4.5;
     drawRegularPolygon(c, 0, 0, size * 1.05, 6, 0);
     c.fill();
     c.stroke();
@@ -534,68 +591,77 @@ function drawShipSprite(c, shipId, size) {
 
     c.fillStyle = "#fef08a";
     c.fillRect(size * 0.35, -size * 0.22, size * 0.75, size * 0.44);
-    c.restore();
   } else {
     c.fillStyle = "#3b82f6";
     c.strokeStyle = "#ffffff";
-    c.lineWidth = 3;
+    c.lineWidth = 4;
     drawRegularPolygon(c, 0, 0, size, 3, Math.PI);
     c.fill();
     c.stroke();
   }
+  c.restore();
 }
 
 function drawEnemySprite(c, enemy, now) {
   const key = enemy.isBoss ? `boss_${enemy.bossType}` : `enemy_${enemy.type}`;
   if (hasSprite(key)) {
+    c.save();
+    c.globalAlpha = 0.86;
     c.drawImage(LOADED_IMAGES[key], -enemy.size, -enemy.size, enemy.size * 2, enemy.size * 2);
+    // Приглушённая тёмно-багровая тонировка поверх врага, чтобы он не сливался с игроком
+    c.fillStyle = "rgba(45, 10, 20, 0.28)";
+    c.beginPath();
+    c.arc(0, 0, enemy.size * 0.9, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
     return;
   }
 
   const s = enemy.size;
   if (enemy.isBoss) {
     if (enemy.bossType === "overlord") {
-      c.fillStyle = "#991b1b";
-      c.strokeStyle = "#fca5a5";
-      c.lineWidth = 5;
+      c.fillStyle = "#5f1111";
+      c.strokeStyle = "#b91c1c";
+      c.lineWidth = 4;
       drawRegularPolygon(c, 0, 0, s, 6, 0);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#ef4444";
+      c.fillStyle = "#991b1b";
       drawRegularPolygon(c, 0, 0, s * 0.65, 6, now * 0.002);
       c.fill();
 
-      c.fillStyle = "#fef08a";
+      c.fillStyle = "#f87171";
       c.beginPath();
-      c.arc(0, 0, s * 0.26, 0, Math.PI * 2);
+      c.arc(0, 0, s * 0.24, 0, Math.PI * 2);
       c.fill();
     } else {
-      c.strokeStyle = "#c084fc";
-      c.lineWidth = 6;
+      c.strokeStyle = "#7e22ce";
+      c.lineWidth = 5;
       c.beginPath();
       c.arc(0, 0, s * 0.95, 0, Math.PI * 2);
       c.stroke();
 
-      c.fillStyle = "#581c87";
-      c.strokeStyle = "#f0abfc";
-      c.lineWidth = 4;
+      c.fillStyle = "#3b0764";
+      c.strokeStyle = "#9333ea";
+      c.lineWidth = 3.5;
       drawRegularPolygon(c, 0, 0, s * 0.82, 8, -now * 0.0025);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#e879f9";
-      drawRegularPolygon(c, 0, 0, s * 0.45, 4, now * 0.004);
+      c.fillStyle = "#a855f7";
+      drawRegularPolygon(c, 0, 0, s * 0.42, 4, now * 0.004);
       c.fill();
     }
     return;
   }
 
+  // Более тёмная и сдержанная палитра мобов для контраста с кораблём игрока
   switch (enemy.type) {
     case "fast":
-      c.fillStyle = "#facc15";
-      c.strokeStyle = "#fef9c3";
-      c.lineWidth = 3;
+      c.fillStyle = "#854d0e";
+      c.strokeStyle = "#ca8a04";
+      c.lineWidth = 2.5;
       c.beginPath();
       c.moveTo(s * 1.15, 0);
       c.lineTo(0, -s * 0.7);
@@ -607,21 +673,21 @@ function drawEnemySprite(c, enemy, now) {
       break;
 
     case "tank":
-      c.fillStyle = "#b91c1c";
-      c.strokeStyle = "#fecaca";
-      c.lineWidth = 4;
+      c.fillStyle = "#691414";
+      c.strokeStyle = "#991b1b";
+      c.lineWidth = 3.5;
       drawRegularPolygon(c, 0, 0, s, 8, Math.PI / 8);
       c.fill();
       c.stroke();
-      c.fillStyle = "#7f1d1d";
+      c.fillStyle = "#450a0a";
       drawRegularPolygon(c, 0, 0, s * 0.58, 8, Math.PI / 8);
       c.fill();
       break;
 
     case "shooter":
-      c.fillStyle = "#7e22ce";
-      c.strokeStyle = "#e9d5ff";
-      c.lineWidth = 3;
+      c.fillStyle = "#4c1d95";
+      c.strokeStyle = "#7e22ce";
+      c.lineWidth = 2.5;
       c.beginPath();
       c.moveTo(s, 0);
       c.lineTo(-s * 0.85, -s * 0.9);
@@ -631,33 +697,36 @@ function drawEnemySprite(c, enemy, now) {
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#f43f5e";
+      c.fillStyle = "#be123c";
       c.beginPath();
-      c.arc(s * 0.2, 0, s * 0.28, 0, Math.PI * 2);
+      c.arc(s * 0.2, 0, s * 0.25, 0, Math.PI * 2);
       c.fill();
       break;
 
     case "kamikaze": {
-      const pulse = 1 + Math.sin(now * 0.018) * 0.14;
-      c.fillStyle = enemy.enraged ? "#ef4444" : "#f97316";
-      c.strokeStyle = "#fde047";
-      c.lineWidth = 3;
-      drawRegularPolygon(c, 0, 0, s * pulse, 5, now * 0.006);
+      const pulse = 1 + Math.sin(now * 0.014) * 0.12;
+      c.fillStyle = enemy.enraged ? "#991b1b" : "#9a3412";
+      c.strokeStyle = "#ea580c";
+      c.lineWidth = 2.5;
+      drawRegularPolygon(c, 0, 0, s * pulse, 5, now * 0.005);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#fef08a";
+      c.fillStyle = "#f97316";
       c.beginPath();
-      c.arc(0, 0, s * 0.35, 0, Math.PI * 2);
+      c.arc(0, 0, s * 0.3, 0, Math.PI * 2);
       c.fill();
       break;
     }
 
     default:
-      c.fillStyle = "#22c55e";
+      c.fillStyle = "#14532d";
+      c.strokeStyle = "#16a34a";
+      c.lineWidth = 2.5;
       c.beginPath();
       c.arc(0, 0, s, 0, Math.PI * 2);
       c.fill();
+      c.stroke();
       break;
   }
 }
@@ -678,23 +747,22 @@ function updateMenuUI() {
   document.getElementById("shipRole").textContent = ship.role;
 
   const hpPct = Math.min(100, (ship.maxHp / 200) * 100);
-  const dmgPct = Math.min(100, (ship.damage / 2.0) * 100);
-  const shotsPerSec = (1000 / ship.fireCooldown).toFixed(1);
-  const ratePct = Math.min(100, ((1000 / ship.fireCooldown) / 5.0) * 100);
-  const spdPct = Math.min(100, (ship.moveSpeed / 0.021) * 100);
+  const agiPct = ship.agi || 50;
+  const strPct = ship.str || 50;
+  const intPct = ship.int || 50;
   const armPct = Math.min(100, (ship.armor / 0.35) * 100);
+
+  document.getElementById("statSpdBar").style.width = `${agiPct}%`;
+  document.getElementById("statSpdVal").textContent = `${agiPct}`;
+
+  document.getElementById("statDmgBar").style.width = `${strPct}%`;
+  document.getElementById("statDmgVal").textContent = `${strPct}`;
+
+  document.getElementById("statRateBar").style.width = `${intPct}%`;
+  document.getElementById("statRateVal").textContent = `${intPct}`;
 
   document.getElementById("statHpBar").style.width = `${hpPct}%`;
   document.getElementById("statHpVal").textContent = `${ship.maxHp}`;
-
-  document.getElementById("statDmgBar").style.width = `${dmgPct}%`;
-  document.getElementById("statDmgVal").textContent = `${ship.damage.toFixed(1)}`;
-
-  document.getElementById("statRateBar").style.width = `${ratePct}%`;
-  document.getElementById("statRateVal").textContent = `${shotsPerSec}/с`;
-
-  document.getElementById("statSpdBar").style.width = `${spdPct}%`;
-  document.getElementById("statSpdVal").textContent = `${Math.round((ship.moveSpeed / 0.013) * 100)}%`;
 
   document.getElementById("statArmBar").style.width = `${armPct}%`;
   document.getElementById("statArmVal").textContent = `${Math.round(ship.armor * 100)}%`;
@@ -769,12 +837,14 @@ function showPauseSkillTooltip(item, lvl) {
   const descEl = document.getElementById("tooltipDesc");
   if (!tipEl || !item) return;
 
+  const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
   if (titleEl) {
     titleEl.textContent = item.name;
     titleEl.style.color = item.color;
   }
   if (kindEl) {
-    kindEl.textContent = `${item.kind === "weapon" ? "⌖ ОРУЖИЕ" : "▲ ПАССИВКА"} • LV.${lvl}`;
+    kindEl.textContent = `${attrInfo.icon} ${attrInfo.label} • LV.${lvl}`;
+    kindEl.style.color = attrInfo.color;
   }
   if (descEl) {
     descEl.textContent = item.upgradeDesc;
@@ -826,9 +896,8 @@ function renderPauseCyberCard() {
         const chip = document.createElement("div");
         chip.className = "cyber-skill-chip";
         chip.style.borderColor = item.color;
-        const kindMark = item.kind === "weapon" ? "⌖" : "▲";
-        const kindColor = item.kind === "weapon" ? "#38bdf8" : "#4ade80";
-        chip.innerHTML = `<span class="chip-kind" style="color:${kindColor}">${kindMark}</span><span style="color:${item.color}">${item.icon}</span><span class="chip-lvl">Lv.${lvl}</span>`;
+        const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
+        chip.innerHTML = `<span class="chip-kind" style="color:${attrInfo.color}">${attrInfo.icon}</span><span style="color:${item.color}">${item.icon}</span><span class="chip-lvl">Lv.${lvl}</span>`;
         chip.addEventListener("mouseenter", () => showPauseSkillTooltip(item, lvl));
         chip.addEventListener("mouseleave", () => hidePauseSkillTooltip());
         chip.addEventListener("touchstart", e => {
@@ -930,6 +999,24 @@ function maybeTriggerKillSlot(isBoss = false) {
   }
 }
 
+function makeCardInstance(baseItem, allowLockedUpgrade = true) {
+  if (!baseItem) return null;
+  if (baseItem.kind === "buff") {
+    return { ...baseItem, isUpgradeCard: true, isLocked: false };
+  }
+  const hasWeapon = (player.weapons[baseItem.id] || 0) > 0;
+  if (hasWeapon) {
+    return { ...baseItem, isUpgradeCard: true, isLocked: false };
+  }
+  // Оружия ещё нет у игрока: иногда выпадает само оружие (доступно), а иногда — улучшение к нему (серое/недоступно)
+  const rollAsUpgrade = allowLockedUpgrade && Math.random() < 0.34;
+  return {
+    ...baseItem,
+    isUpgradeCard: rollAsUpgrade,
+    isLocked: rollAsUpgrade
+  };
+}
+
 function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
   const pool = UPGRADE_CATALOG;
   const pickRandom = (excludeIds = []) => {
@@ -948,7 +1035,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     pairChance = 0.46;
   }
 
-  // Генерируем также 3 цифры (1..9) для боковых кружков (с шансом комбо 2х или 3х)
+  // Генерируем 3 цифры (1..9) для левых верхних кружков
   const dRoll = Math.random();
   let digits;
   if (dRoll < 0.14) {
@@ -967,32 +1054,41 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     digits = [d1, d2, d3];
   }
 
+  if (trigger === "levelup") {
+    const a = makeCardInstance(pickRandom(), true);
+    const b = makeCardInstance(pickRandom([a.id]), true);
+    // Гарантируем, чтобы хотя бы одна карточка всегда была доступна для выбора
+    const c = makeCardInstance(pickRandom([a.id, b.id]), !(a.isLocked && b.isLocked));
+    return { items: [a, b, c], digits, outcome: "manual", rewardItem: null };
+  }
+
   if (roll < ultraChance) {
-    const win = pickRandom();
+    const win = makeCardInstance(pickRandom(), true);
     return { items: [win, win, win], digits, outcome: "ultra", rewardItem: win };
   }
   if (roll < ultraChance + pairChance) {
-    const win = pickRandom();
-    const other = pickRandom([win.id]);
+    const win = makeCardInstance(pickRandom(), true);
+    const other = makeCardInstance(pickRandom([win.id]), true);
     const oddIdx = Math.floor(Math.random() * 3);
     const items = [win, win, win];
     items[oddIdx] = other;
     return { items, digits, outcome: "pair", rewardItem: win };
   }
 
-  const a = pickRandom();
-  const b = pickRandom([a.id]);
-  const c = pickRandom([a.id, b.id]);
+  const a = makeCardInstance(pickRandom(), true);
+  const b = makeCardInstance(pickRandom([a.id]), true);
+  const c = makeCardInstance(pickRandom([a.id, b.id]), true);
   return { items: [a, b, c], digits, outcome: "miss", rewardItem: null };
 }
 
 const SPIN_PALETTE = ["#facc15", "#e879f9", "#38bdf8", "#4ade80", "#fb923c", "#f43f5e"];
 
-function setSlotColumnColor(index, colorHex, isPearl = false, isSelectable = false) {
+function setSlotColumnColor(index, colorHex, isPearl = false, isSelectable = false, isLocked = false) {
   const colEl = document.getElementById(`dmwCol${index}`);
   if (!colEl) return;
   colEl.classList.toggle("ultra-pearl", Boolean(isPearl));
-  colEl.classList.toggle("selectable", Boolean(isSelectable));
+  colEl.classList.toggle("selectable", Boolean(isSelectable && !isLocked));
+  colEl.classList.toggle("locked-card", Boolean(isLocked));
   if (colorHex) {
     colEl.style.setProperty("--col-accent", colorHex);
   }
@@ -1010,21 +1106,29 @@ function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "")
   reelEl.className = `slot-reel ${extraClass}`.trim();
   if (iconEl) {
     iconEl.textContent = item.icon;
-    iconEl.style.color = item.color;
+    iconEl.style.color = item.isLocked ? "#64748b" : item.color;
   }
-  if (nameEl) nameEl.textContent = item.name;
+  if (nameEl) {
+    nameEl.textContent = item.isLocked ? `${item.name} (УЛУЧШ.)` : item.name;
+  }
   if (descEl) {
-    const curLvl = getUpgradeCurrentLevel(item.id);
-    descEl.textContent = curLvl > 0 ? item.upgradeDesc : item.newDesc;
+    if (item.isLocked) {
+      descEl.textContent = `НЕТ ОРУЖИЯ • ${item.upgradeDesc}`;
+    } else if (item.kind === "weapon" && getUpgradeCurrentLevel(item.id) === 0 && !item.isUpgradeCard) {
+      descEl.textContent = `НОВОЕ ОРУЖИЕ • ${item.newDesc}`;
+    } else {
+      descEl.textContent = item.upgradeDesc;
+    }
   }
   if (tagEl) {
     tagEl.className = `dmw-side-badge ${badgeClass}`.trim();
     tagEl.textContent = `${digit !== undefined ? digit : 7}`;
   }
   if (kindEl) {
-    const isWeapon = item.kind === "weapon";
-    kindEl.className = `dmw-kind-badge ${isWeapon ? "kind-weapon" : "kind-buff"}`;
-    kindEl.textContent = isWeapon ? "⌖" : "▲";
+    const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
+    kindEl.className = `dmw-kind-badge ${attrInfo.cssClass}`;
+    kindEl.textContent = attrInfo.icon;
+    kindEl.title = attrInfo.label;
   }
 }
 
@@ -1049,6 +1153,7 @@ function updateSlotLeverUI() {
 function startSlotSpin(isPaidReroll = false) {
   const now = performance.now();
   const rolled = rollSlotReelsOutcome(slotState.trigger, isPaidReroll);
+  const isCalmLvlUp = slotState.trigger === "levelup";
 
   const t1 = 1150 + Math.floor(Math.random() * 550);
   const t2 = t1 + 550 + Math.floor(Math.random() * 650);
@@ -1077,18 +1182,22 @@ function startSlotSpin(isPaidReroll = false) {
   slotState.autoCloseAt = 0;
 
   const modalEl = document.getElementById("slotModal");
-  if (modalEl) modalEl.classList.remove("ultra-x-glow");
+  if (modalEl) {
+    modalEl.classList.remove("ultra-x-glow");
+    modalEl.classList.toggle("lvlup-calm-mode", isCalmLvlUp);
+  }
 
   const badgeEl = document.getElementById("levelUpBadge");
   if (badgeEl) {
-    badgeEl.textContent = slotState.trigger === "levelup" ? `LVL ${playerLevel}` : "OVERDRIVE";
+    badgeEl.textContent = isCalmLvlUp ? `LVL ${playerLevel}` : "ШАНС-МОДУЛЬ";
   }
 
   const contBtn = document.getElementById("slotContinueBtn");
   if (contBtn) contBtn.classList.add("hidden");
 
   for (let i = 0; i < 3; i++) {
-    setSlotColumnColor(i, SPIN_PALETTE[i % SPIN_PALETTE.length], false);
+    const colColor = isCalmLvlUp ? "#64748b" : SPIN_PALETTE[i % SPIN_PALETTE.length];
+    setSlotColumnColor(i, colColor, false, false, false);
     updateSlotReelDOM(i, slotState.displayItems[i], slotState.displayDigits[i], "spinning", "");
   }
   updateSlotLeverUI();
@@ -1110,24 +1219,28 @@ function openLevelUpModal(trigger = "levelup") {
 }
 
 function triggerSplashSuperStrike() {
-  const baseDmg = player.damage * player.dmgMult;
-  const splashDmg = Math.max(1.2, baseDmg * 1.15);
-  for (let i = 0; i < enemies.length; i++) {
+  // Убивает всех обычных врагов на карте, оставляет весь их лут, но НЕ начисляет за них опыт (XP)
+  for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
-    dealDamageToEnemy(e, splashDmg, "#67e8f9");
-    spawnParticles(e.x, e.y, "#f472b6", 8);
-    spawnParticles(e.x, e.y, "#67e8f9", 8);
+    spawnParticles(e.x, e.y, "#f472b6", 10);
+    spawnParticles(e.x, e.y, "#67e8f9", 10);
+    if (e.isBoss) {
+      e.health = Math.max(1, e.health - Math.round(e.maxHealth * 0.22));
+    } else {
+      spawnEnemyDrops(e);
+      score += e.scoreValue || 1;
+      enemies.splice(i, 1);
+    }
   }
   activeBeams.push({
     kind: "splash",
     x: player.x,
     y: player.y,
-    maxR: 1150,
-    life: 44,
-    maxLife: 44
+    maxR: 1200,
+    life: 46,
+    maxLife: 46
   });
-  addFloatingText(player.x, player.y - 60, "SPLASH!", "#67e8f9");
-  checkAndHandleDeadEnemies();
+  addFloatingText(player.x, player.y - 60, "SPLASH! X3", "#67e8f9");
 }
 
 function applyUpgradeItem(item, levelsToGain = 1) {
@@ -1201,44 +1314,48 @@ function resolveSlotSpinOutcome(now) {
     return "";
   };
 
-  // На LVL UP не подсвечиваем комбо улучшений — игрок сам выбирает любой из 3 слотов кликом!
+  // На LVL UP спокойный дизайн и ручной выбор любой доступной карточки (серые недоступны)
   if (slotState.trigger === "levelup") {
     if (badgeEl) {
-      badgeEl.textContent = isDigitTriple ? "SPLASH! X3 • ВЫБЕРИ 1" : "ВЫБЕРИ СЛОТ";
+      badgeEl.textContent = isDigitTriple ? `SPLASH! X3 • LVL ${playerLevel}` : `LVL ${playerLevel}`;
     }
     for (let i = 0; i < 3; i++) {
       const slotItem = slotState.finalItems[i];
-      setSlotColumnColor(i, slotItem.color, false, true);
-      updateSlotReelDOM(i, slotItem, digits[i], "", getBadgeComboClass(i));
+      const locked = Boolean(slotItem.isLocked);
+      setSlotColumnColor(i, locked ? "#475569" : slotItem.color, false, !locked, locked);
+      updateSlotReelDOM(i, slotItem, digits[i], locked ? "dimmed" : "", getBadgeComboClass(i));
     }
     if (contBtn) contBtn.classList.add("hidden");
     updateSlotLeverUI();
     return;
   }
 
-  // Для случайных слотов от убийств (trigger === "kill") оставляем авто-комбо (2x / 3x ULTRA X)
-  if (slotState.outcome === "ultra" && item) {
+  // Для случайных окон от убийств (trigger === "kill"): если выпало улучшение отсутствующего оружия — оно серое и не срабатывает
+  const itemLocked = Boolean(item && item.isLocked);
+  if (slotState.outcome === "ultra" && item && !itemLocked) {
     applyUpgradeItem(item, 2);
     if (modalEl) modalEl.classList.add("ultra-x-glow");
     if (badgeEl) badgeEl.textContent = isDigitTriple ? "ULTRA X + SPLASH!" : "ULTRA X!";
     for (let i = 0; i < 3; i++) {
-      setSlotColumnColor(i, item.color, true, false);
+      setSlotColumnColor(i, item.color, true, false, false);
       updateSlotReelDOM(i, slotState.finalItems[i], digits[i], "ultra-matched", getBadgeComboClass(i));
     }
-  } else if (slotState.outcome === "pair" && item) {
+  } else if (slotState.outcome === "pair" && item && !itemLocked) {
     applyUpgradeItem(item, 1);
     if (badgeEl) badgeEl.textContent = isDigitTriple ? "SPLASH! + BOOST" : "BOOST!";
     for (let i = 0; i < 3; i++) {
       const isMatch = slotState.finalItems[i].id === item.id;
-      setSlotColumnColor(i, isMatch ? item.color : "#475569", false, false);
+      const locked = Boolean(slotState.finalItems[i].isLocked);
+      setSlotColumnColor(i, isMatch ? item.color : "#475569", false, false, locked);
       updateSlotReelDOM(i, slotState.finalItems[i], digits[i], isMatch ? "matched" : "dimmed", getBadgeComboClass(i));
     }
   } else {
     if (badgeEl) {
-      badgeEl.textContent = isDigitTriple ? "SPLASH! X3" : isDigitPair ? "DIGIT COMBO +XP" : "NO LOCK";
+      badgeEl.textContent = isDigitTriple ? "SPLASH! X3" : isDigitPair ? "+XP БОНУС" : "БЕЗ СОВПАДЕНИЙ";
     }
     for (let i = 0; i < 3; i++) {
-      setSlotColumnColor(i, "#475569", false, false);
+      const locked = Boolean(slotState.finalItems[i].isLocked);
+      setSlotColumnColor(i, "#475569", false, false, locked);
       updateSlotReelDOM(i, slotState.finalItems[i], digits[i], "dimmed", getBadgeComboClass(i));
     }
   }
@@ -1249,16 +1366,18 @@ function resolveSlotSpinOutcome(now) {
 
 function updateSlotMachine(now) {
   if (!isLevelUpPaused || !slotState.spinning) return;
+  const isCalmLvlUp = slotState.trigger === "levelup";
 
   let allStopped = true;
   for (let i = 0; i < 3; i++) {
     if (!slotState.stopped[i]) {
       if (now >= slotState.stopTimes[i]) {
         slotState.stopped[i] = true;
-        slotState.displayItems[i] = slotState.finalItems[i];
+        const fin = slotState.finalItems[i];
+        slotState.displayItems[i] = fin;
         slotState.displayDigits[i] = slotState.finalDigits[i];
-        setSlotColumnColor(i, slotState.finalItems[i].color, false);
-        updateSlotReelDOM(i, slotState.finalItems[i], slotState.finalDigits[i], "", "");
+        setSlotColumnColor(i, fin.isLocked ? "#475569" : fin.color, false, false, Boolean(fin.isLocked));
+        updateSlotReelDOM(i, fin, slotState.finalDigits[i], fin.isLocked ? "dimmed" : "", "");
       } else {
         allStopped = false;
         const timeLeft = slotState.stopTimes[i] - now;
@@ -1269,7 +1388,7 @@ function updateSlotMachine(now) {
           slotState.displayItems[i] = rnd;
           slotState.displayDigits[i] = rndDigit;
           const colorIdx = (Math.floor(now / stepMs) + i * 2) % SPIN_PALETTE.length;
-          setSlotColumnColor(i, SPIN_PALETTE[colorIdx], false);
+          setSlotColumnColor(i, isCalmLvlUp ? "#64748b" : SPIN_PALETTE[colorIdx], false, false, false);
           updateSlotReelDOM(i, rnd, rndDigit, "spinning", "");
         }
       }
@@ -1329,14 +1448,13 @@ function closeSlotModal() {
   }
 }
 
-// Выбор одного из 3 слотов кликом при LVL UP
+// Выбор одной из 3 карточек кликом при LVL UP (серую недоступную выбрать нельзя)
 function selectUpgradeChoice(index) {
   if (!isLevelUpPaused || slotState.spinning) return;
   if (slotState.trigger === "levelup") {
-    const chosen = slotState.finalItems[index] || slotState.finalItems[0];
-    if (chosen) {
-      applyUpgradeItem(chosen, 1);
-    }
+    let chosen = slotState.finalItems[index];
+    if (!chosen || chosen.isLocked) return;
+    applyUpgradeItem(chosen, 1);
     closeSlotModal();
   }
 }
@@ -1454,7 +1572,7 @@ function updatePlayerWeapons(now) {
         bullets.push({
           x: player.x,
           y: player.y,
-          size: 14,
+          size: 9,
           speed: 5.0 + Math.min(1.4, lvl * 0.15),
           angle: aimAngle + offset,
           pierceCount: lvl >= 5 ? 2 : 1,
@@ -1503,7 +1621,7 @@ function updatePlayerWeapons(now) {
         bullets.push({
           x: player.x,
           y: player.y,
-          size: 18,
+          size: 11,
           speed: 5.4,
           angle: backAngle + off,
           pierceCount: 2 + Math.floor(lvl / 2),
@@ -1528,7 +1646,7 @@ function updatePlayerWeapons(now) {
         angle: startAngle,
         speed: 4.2,
         turnRate: 0.06,
-        size: 14,
+        size: 10,
         damage: dmg,
         aoeRadius: 85 + lvl * 12,
         life: 240
@@ -1549,7 +1667,7 @@ function updatePlayerWeapons(now) {
         bullets.push({
           x: player.x,
           y: player.y,
-          size: 13,
+          size: 8,
           speed: 4.5,
           angle: a,
           pierceCount: 1 + Math.floor(lvl / 3),
@@ -1647,7 +1765,7 @@ function updatePlayerWeapons(now) {
         bullets.push({
           x: player.x,
           y: player.y,
-          size: 11,
+          size: 7,
           speed: 5.6 + Math.random() * 0.6,
           angle: aimAngle + off,
           pierceCount: 1,
@@ -1767,7 +1885,7 @@ function updatePlayerWeapons(now) {
           returning: false,
           distTraveled: 0,
           maxDist: 340 + lvl * 28,
-          size: 20,
+          size: 14,
           spin: 0,
           damage: dmg,
           life: 240
@@ -1853,7 +1971,7 @@ function updatePlayerWeapons(now) {
         y: player.y,
         vx: Math.cos(a) * 5.8,
         vy: Math.sin(a) * 5.8,
-        size: 15,
+        size: 10,
         bouncesLeft: 2 + lvl,
         damage: baseDmg * (1.2 + (lvl - 1) * 0.26),
         lastHitEnemy: null,
@@ -2067,7 +2185,7 @@ function updateBossBehavior(boss, now) {
             y: boss.y,
             vx: Math.cos(a) * 3.0,
             vy: Math.sin(a) * 3.0,
-            size: 13,
+            size: 8,
             damage: 14
           });
         }
@@ -2125,7 +2243,7 @@ function updateBossBehavior(boss, now) {
             y: boss.y,
             vx: Math.cos(a) * 3.6,
             vy: Math.sin(a) * 3.6,
-            size: 14,
+            size: 9,
             damage: 16
           });
         }
@@ -2399,7 +2517,7 @@ function updateBulletsAndProjectiles(now) {
         bullets.push({
           x: tr.x,
           y: tr.y,
-          size: 11,
+          size: 7,
           speed: 5.8,
           angle: a,
           pierceCount: 1,
@@ -2521,7 +2639,7 @@ function updateEnemies(now) {
           y: enemy.y,
           vx: Math.cos(a) * 3.0,
           vy: Math.sin(a) * 3.0,
-          size: 11,
+          size: 7,
           damage: 12
         });
       }
@@ -2884,6 +3002,24 @@ function drawPlayerAndOrbitals(now) {
   ctx.rotate(player.angle);
   drawShipSprite(ctx, player.shipId, player.size);
   ctx.restore();
+
+  // Полоска HP персонажа прямо снизу под кораблём игрока
+  const pBarW = 74;
+  const pBarH = 9;
+  const pBarX = player.x - pBarW / 2;
+  const pBarY = player.y + player.size + 14;
+  const hpRatio = Math.max(0, Math.min(1, player.hp / player.maxHp));
+
+  ctx.save();
+  ctx.fillStyle = "rgba(9, 14, 26, 0.88)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(pBarX, pBarY, pBarW, pBarH);
+  ctx.strokeRect(pBarX, pBarY, pBarW, pBarH);
+
+  ctx.fillStyle = hpRatio > 0.5 ? "#22c55e" : hpRatio > 0.25 ? "#f59e0b" : "#ef4444";
+  ctx.fillRect(pBarX + 1.5, pBarY + 1.5, (pBarW - 3) * hpRatio, pBarH - 3);
+  ctx.restore();
 }
 
 function drawEnemies(now) {
@@ -2909,12 +3045,13 @@ function drawEnemies(now) {
     drawEnemySprite(ctx, enemy, now);
     ctx.restore();
 
-    if (!enemy.isBoss && enemy.maxHealth > 1 && enemy.health < enemy.maxHealth) {
-      const bw = enemy.size * 1.6;
-      const bh = 7;
+    // Полоска HP врагов всегда сверху над врагом
+    if (!enemy.isBoss) {
+      const bw = enemy.size * 1.5;
+      const bh = 6;
       const bx = enemy.x - bw / 2;
-      const by = enemy.y - enemy.size - 14;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+      const by = enemy.y - enemy.size - 13;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
       ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(bx, by, bw * Math.max(0, enemy.health / enemy.maxHealth), bh);
@@ -3157,31 +3294,12 @@ function drawParticlesAndTexts() {
 function drawHUD(now) {
   ctx.save();
 
-  // 1. Полоска HP игрока
   const hpBarX = 28;
-  const hpBarY = 24;
   const hpBarW = 360;
-  const hpBarH = 34;
-  const hpRatio = Math.max(0, player.hp / player.maxHp);
 
-  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.lineWidth = 3;
-  ctx.fillRect(hpBarX, hpBarY, hpBarW, hpBarH);
-  ctx.strokeRect(hpBarX, hpBarY, hpBarW, hpBarH);
-
-  ctx.fillStyle = hpRatio > 0.5 ? "#22c55e" : hpRatio > 0.25 ? "#f59e0b" : "#ef4444";
-  ctx.fillRect(hpBarX + 3, hpBarY + 3, (hpBarW - 6) * hpRatio, hpBarH - 6);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 22px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(`HP: ${Math.ceil(player.hp)} / ${player.maxHp}`, hpBarX + hpBarW / 2, hpBarY + hpBarH / 2 + 1);
-
-  // 2. Полоска опыта (XP) и уровня персонажа (LVL)
-  const xpBarY = 68;
-  const xpBarH = 26;
+  // 1. Полоска опыта (XP) и уровня персонажа (LVL) сверху (полоска HP теперь прямо под кораблём!)
+  const xpBarY = 26;
+  const xpBarH = 28;
   const xpRatio = Math.min(1, Math.max(0, playerXp / xpToNext));
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
@@ -3195,23 +3313,25 @@ function drawHUD(now) {
 
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 19px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
   ctx.fillText(`LVL ${playerLevel} (${Math.floor(playerXp)}/${xpToNext} XP)`, hpBarX + hpBarW / 2, xpBarY + xpBarH / 2 + 1);
 
-  // 3. Счёт и монеты
+  // 2. Счёт и общий баланс COINS
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 36px Arial";
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(`SCORE: ${score}`, 28, 134);
+  ctx.fillText(`SCORE: ${score}`, 28, 92);
 
   ctx.font = "bold 30px Arial";
   ctx.fillStyle = "#ffd84d";
-  ctx.fillText(`COINS: ${saveData.coins}`, 28, 172);
+  ctx.fillText(`COINS: ${saveData.coins}`, 28, 130);
 
-  // 4. Значки собранного арсенала оружия
+  // 3. Значки собранного арсенала оружия
   const weaponEntries = Object.entries(player.weapons);
   let slotX = 28;
-  const slotY = 190;
+  const slotY = 148;
   for (const [wId, wLvl] of weaponEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
     if (!meta) continue;
@@ -3232,9 +3352,9 @@ function drawHUD(now) {
     slotX += 72;
   }
 
-  // 5. Таймеры временных баффов с дропов
+  // 4. Таймеры временных баффов с дропов
   ctx.textAlign = "left";
-  let buffY = 272;
+  let buffY = 232;
   ctx.font = "bold 25px Arial";
   if (now < player.overdriveUntil) {
     const sec = ((player.overdriveUntil - now) / 1000).toFixed(1);
@@ -3312,10 +3432,10 @@ function applySelectedShipStats() {
   player.armor = ship.armor;
   player.dmgMult = 1.0;
   player.hasteMult = 1.0;
-  player.magnetMult = 1.0;
-  player.critChance = 0.0;
+  player.magnetMult = ship.baseMagnet || 1.0;
+  player.critChance = ship.baseCrit || 0.0;
   player.regenAmount = 0.0;
-  player.xpMult = 1.0;
+  player.xpMult = ship.baseXpMult || 1.0;
   player.coinBonus = 0.0;
   player.lastRegenTime = 0;
   player.weapons = { blaster: 1 };
