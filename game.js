@@ -73,7 +73,7 @@ const SHIPS = [
     role: "КЛАСС: СИЛА",
     spriteKey: "ship_titan",
     startWeapon: "orbitals",
-    price: 150,
+    price: 2500,
     agi: 40,
     str: 96,
     int: 45,
@@ -92,7 +92,7 @@ const SHIPS = [
     role: "КЛАСС: ИНТЕЛЛЕКТ",
     spriteKey: "ship_stinger",
     startWeapon: "vortex",
-    price: 350,
+    price: 6000,
     agi: 65,
     str: 55,
     int: 96,
@@ -263,8 +263,8 @@ const UPGRADE_CATALOG = [
     name: "Грави-вихрь",
     icon: "۞",
     color: "#c084fc",
-    newDesc: "Урон 0.9 • Стяжка врагов",
-    upgradeDesc: "+14 радиус стяжки"
+    newDesc: "Урон 0.3 • Стяжка врагов",
+    upgradeDesc: "+18 радиус стяжки"
   },
   {
     id: "laser_turret",
@@ -1203,7 +1203,7 @@ function startSlotSpin(isPaidReroll = false) {
 
   const badgeEl = document.getElementById("levelUpBadge");
   if (badgeEl) {
-    badgeEl.textContent = isCalmLvlUp ? `LVL ${playerLevel}` : "ШАНС-МОДУЛЬ";
+    badgeEl.textContent = `LVL ${playerLevel}`;
   }
 
   const contBtn = document.getElementById("slotContinueBtn");
@@ -1365,7 +1365,7 @@ function resolveSlotSpinOutcome(now) {
     }
   } else {
     if (badgeEl) {
-      badgeEl.textContent = isDigitTriple ? "SPLASH! X3" : isDigitPair ? "+XP БОНУС" : "БЕЗ СОВПАДЕНИЙ";
+      badgeEl.textContent = isDigitTriple ? "SPLASH! X3" : isDigitPair ? "+XP" : `LVL ${playerLevel}`;
     }
     for (let i = 0; i < 3; i++) {
       const locked = Boolean(slotState.finalItems[i].isLocked);
@@ -1928,25 +1928,26 @@ function updatePlayerWeapons(now) {
     }
   }
 
-  // 15. ГРАВИ-ВИХРЬ (vortex)
-  if (player.weapons.vortex && enemies.length > 0) {
+  // 15. ГРАВИ-ВИХРЬ (vortex) — спавнится в случайной точке, на 1 ур. слабо стягивает и почти не бьёт, усиливается с уровнем
+  if (player.weapons.vortex) {
     const lvl = player.weapons.vortex;
-    const cd = (2050 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    const cd = (2250 * Math.pow(0.9, lvl - 1)) / totalHaste;
     if (now - (weaponTimers.vortex || 0) >= cd) {
       weaponTimers.vortex = now;
-      const target = nearest || enemies[0];
-      if (target) {
-        const life = 180 + lvl * 22;
-        vortexes.push({
-          x: target.x,
-          y: target.y,
-          radius: 135 + lvl * 14,
-          pullStrength: 1.55 + lvl * 0.2,
-          damage: baseDmg * (0.85 + (lvl - 1) * 0.22),
-          life,
-          maxLife: life
-        });
-      }
+      const randAngle = Math.random() * Math.PI * 2;
+      const randDist = 110 + Math.random() * 270;
+      const vx = Math.max(90, Math.min(GAME_WIDTH - 90, player.x + Math.cos(randAngle) * randDist));
+      const vy = Math.max(120, Math.min(GAME_HEIGHT - 120, player.y + Math.sin(randAngle) * randDist));
+      const life = 165 + lvl * 24;
+      vortexes.push({
+        x: vx,
+        y: vy,
+        radius: 105 + (lvl - 1) * 18,
+        pullStrength: 0.68 + (lvl - 1) * 0.34,
+        damage: baseDmg * (0.28 + (lvl - 1) * 0.32),
+        life,
+        maxLife: life
+      });
     }
   }
 
@@ -2064,7 +2065,7 @@ function spawnSingleEnemy() {
       maxHealth: hp,
       damage: 12,
       scoreValue: 1,
-      coinChance: 0.45,
+      coinChance: 0.28,
       coinAmount: 1
     });
   } else if (type === "tank") {
@@ -2077,8 +2078,8 @@ function spawnSingleEnemy() {
       maxHealth: hp,
       damage: 26,
       scoreValue: 3,
-      coinChance: 1.0,
-      coinAmount: 3
+      coinChance: 0.78,
+      coinAmount: 2
     });
   } else if (type === "shooter") {
     const hp = Math.round(3 * difficultyMult);
@@ -2090,8 +2091,8 @@ function spawnSingleEnemy() {
       maxHealth: hp,
       damage: 15,
       scoreValue: 2,
-      coinChance: 0.75,
-      coinAmount: 2,
+      coinChance: 0.48,
+      coinAmount: 1,
       shootInterval: Math.max(1800, 2900 - score * 0.6)
     });
   } else if (type === "kamikaze") {
@@ -2104,8 +2105,8 @@ function spawnSingleEnemy() {
       maxHealth: hp,
       damage: 25,
       scoreValue: 2,
-      coinChance: 0.65,
-      coinAmount: 2,
+      coinChance: 0.42,
+      coinAmount: 1,
       enraged: false
     });
   } else {
@@ -2119,7 +2120,7 @@ function spawnSingleEnemy() {
       damage: 15,
       scoreValue: 1,
       xpValue: 0.15,
-      coinChance: 0.45,
+      coinChance: 0.28,
       coinAmount: 1
     });
   }
@@ -2146,7 +2147,7 @@ function spawnBoss() {
       maxHealth: maxHp,
       damage: 30,
       scoreValue: 20,
-      coinReward: 35,
+      coinReward: 20,
       lastActionTime: performance.now(),
       actionCooldown: 3200,
       actionIndex: 0
@@ -2166,7 +2167,7 @@ function spawnBoss() {
       maxHealth: maxHp,
       damage: 35,
       scoreValue: 35,
-      coinReward: 70,
+      coinReward: 40,
       lastActionTime: performance.now(),
       actionCooldown: 2900,
       actionIndex: 0,
@@ -3081,8 +3082,8 @@ function drawEnemies(now) {
     drawEnemySprite(ctx, enemy, now);
     ctx.restore();
 
-    // Полоска HP врагов всегда сверху над врагом
-    if (!enemy.isBoss) {
+    // Полоска HP врагов сверху — появляется только после первого попадания
+    if (!enemy.isBoss && enemy.maxHealth > 1 && enemy.health < enemy.maxHealth) {
       const bw = enemy.size * 1.5;
       const bh = 6;
       const bx = enemy.x - bw / 2;
@@ -3479,6 +3480,12 @@ function applySelectedShipStats() {
   player.buffs = {};
 }
 
+let sessionRevives = 0;
+
+function getReviveCost() {
+  return 50 + sessionRevives * 75 + sessionRevives * sessionRevives * 50;
+}
+
 function resetBattleState() {
   applySelectedShipStats();
   player.x = GAME_WIDTH / 2;
@@ -3495,6 +3502,7 @@ function resetBattleState() {
   score = 0;
   runCoins = 0;
   sessionSlotSpins = 0;
+  sessionRevives = 0;
   recentKillTimestamps = [];
   pendingSplashStrike = false;
   bgOffsetX = 0;
@@ -3569,7 +3577,49 @@ function triggerGameOver() {
   document.getElementById("endCoinsEarned").textContent = `+${runCoins}`;
   document.getElementById("endTotalCoins").textContent = saveData.coins;
 
+  const revBtn = document.getElementById("reviveButton");
+  if (revBtn) {
+    const revCost = getReviveCost();
+    revBtn.textContent = `ПРОДОЛЖИТЬ ЗА ${revCost} COINS`;
+    revBtn.disabled = saveData.coins < revCost;
+  }
+
   gameOverOverlay.classList.remove("hidden");
+}
+
+function reviveGame() {
+  if (!gameOver) return;
+  const cost = getReviveCost();
+  if (saveData.coins < cost) return;
+
+  saveData.coins -= cost;
+  sessionRevives++;
+  saveProgress();
+
+  const now = performance.now();
+  player.hp = player.maxHp;
+  player.invulnUntil = now + 3000;
+  player.shieldUntil = now + 4500;
+  player.targetX = player.x;
+  player.targetY = player.y;
+  isPointerDown = false;
+  enemyBullets = [];
+
+  // Отбрасываем ближайших врагов при возрождении
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+    if (d < 360 && !e.isBoss) {
+      e.x += ((e.x - player.x) / d) * 260;
+      e.y += ((e.y - player.y) / d) * 260;
+    }
+  }
+  activeBeams.push({ kind: "shockwave", x: player.x, y: player.y, maxR: 340, life: 36, maxLife: 36 });
+
+  gameOver = false;
+  gameOverOverlay.classList.add("hidden");
+  musicToggle.style.display = "flex";
+  lastSpawnTime = now;
 }
 
 function restartGame() {
