@@ -74,13 +74,13 @@ const SHIPS = [
     spriteKey: "ship_titan",
     startWeapon: "orbitals",
     price: 2500,
-    agi: 40,
+    agi: 56,
     str: 96,
     int: 45,
     maxHp: 180,
     damage: 1.7,
-    fireCooldown: 400,
-    moveSpeed: 0.011,
+    fireCooldown: 370,
+    moveSpeed: 0.014,
     armor: 0.25,
     baseCrit: 0.0,
     baseXpMult: 1.0,
@@ -3808,6 +3808,27 @@ window.addEventListener("load", () => {
     setTimeout(() => {
       bootOverlay.classList.add("hidden");
     }, 2950);
+  }
+
+  // Скрытый жест сброса прогресса (для iPhone / Telegram / Safari): 5 быстрых тапов по логотипу в меню
+  const logoEl = document.getElementById("logo");
+  let logoTapTimes = [];
+  if (logoEl) {
+    logoEl.addEventListener("click", () => {
+      const now = performance.now();
+      logoTapTimes = logoTapTimes.filter(t => now - t < 1800);
+      logoTapTimes.push(now);
+      if (logoTapTimes.length >= 5) {
+        logoTapTimes = [];
+        if (typeof window.confirm !== "function" || window.confirm("Сбросить весь прогресс, рекорд и COINS до нуля?")) {
+          localStorage.removeItem(SAVE_KEY);
+          saveData = { highScore: 0, coins: 0, unlockedShips: ["scout"], selectedShip: "scout" };
+          previewShipIndex = 0;
+          saveProgress();
+          updateMenuUI();
+        }
+      }
+    });
   }
 
   requestAnimationFrame(gameLoop);
