@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -184,20 +184,16 @@
 
       <div class="summary-card">
         <div class="summary-row">
-          <span>СЧЁТ ЗАБЕГА</span>
+          <span>SCORE</span>
           <span id="endScore" class="summary-val">0</span>
         </div>
         <div class="summary-row">
-          <span>РЕКОРД</span>
+          <span>BEST</span>
           <span id="endBestScore" class="summary-val">0</span>
         </div>
         <div class="summary-row">
-          <span>ДОБЫТО МОНЕТ</span>
-          <span id="endCoinsEarned" class="summary-val gold">+0</span>
-        </div>
-        <div class="summary-row">
-          <span>ВСЕГО МОНЕТ</span>
-          <span id="endTotalCoins" class="summary-val gold">0</span>
+          <span>COINS</span>
+          <span id="endTotalCoins" class="summary-val gold">0 (+0)</span>
         </div>
       </div>
 
@@ -287,7 +283,22 @@
 
           <!-- Мини-рычаг реролла за монеты (только при LVL UP) -->
           <button id="slotLeverBtn" class="slot-lever-btn" onclick="pullSlotLever()">
-            <div class="lever-knob"></div>
+            <div class="lever-knob">
+              <svg class="puffy-star-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="puffyBlueGrad" cx="38%" cy="32%" r="65%">
+                    <stop offset="0%" stop-color="#bae6fd" />
+                    <stop offset="48%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#0284c7" />
+                  </radialGradient>
+                </defs>
+                <path d="M50 6 C55 6 62 26 66 29 C70 32 91 32 93 37 C95 42 78 55 77 60 C76 65 83 85 78 88 C73 91 56 79 50 79 C44 79 27 91 22 88 C17 85 24 65 23 60 C22 55 5 42 7 37 C9 32 30 32 34 29 C38 26 45 6 50 6 Z"
+                      fill="url(#puffyBlueGrad)" stroke="#e0f2fe" stroke-width="4.5" stroke-linejoin="round" />
+                <!-- Белый казуальный блик -->
+                <ellipse cx="41" cy="27" rx="9" ry="5" transform="rotate(-28 41 27)" fill="#ffffff" opacity="0.92" />
+                <circle cx="32" cy="36" r="3.2" fill="#ffffff" opacity="0.85" />
+              </svg>
+            </div>
             <div class="lever-shaft"></div>
             <div class="lever-base">
               <span class="lever-label">SPIN</span>
@@ -303,6 +314,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=24"></script>
+  <script src="game.js?v=25"></script>
 </body>
 </html>

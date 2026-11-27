@@ -3574,8 +3574,10 @@ function triggerGameOver() {
 
   document.getElementById("endScore").textContent = score;
   document.getElementById("endBestScore").textContent = saveData.highScore;
-  document.getElementById("endCoinsEarned").textContent = `+${runCoins}`;
-  document.getElementById("endTotalCoins").textContent = saveData.coins;
+  const endCoinsEl = document.getElementById("endTotalCoins");
+  if (endCoinsEl) {
+    endCoinsEl.textContent = `${saveData.coins} (+${runCoins})`;
+  }
 
   const revBtn = document.getElementById("reviveButton");
   const revCostEl = document.getElementById("reviveCostVal");
