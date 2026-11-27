@@ -51,8 +51,9 @@ const SHIPS = [
   {
     id: "scout",
     name: "SCOUT MK-I",
-    role: "КЛАСС: ЛОВКОСТЬ • Скорость и темп атаки",
+    role: "КЛАСС: ЛОВКОСТЬ",
     spriteKey: "ship_scout",
+    startWeapon: "blaster",
     price: 0,
     agi: 92,
     str: 45,
@@ -69,8 +70,9 @@ const SHIPS = [
   {
     id: "titan",
     name: "TITAN AEGIS",
-    role: "КЛАСС: СИЛА • Мощный урон и тяжёлая броня",
+    role: "КЛАСС: СИЛА",
     spriteKey: "ship_titan",
+    startWeapon: "orbitals",
     price: 150,
     agi: 40,
     str: 96,
@@ -87,8 +89,9 @@ const SHIPS = [
   {
     id: "stinger",
     name: "NEXUS X-9",
-    role: "КЛАСС: ИНТЕЛЛЕКТ • Энерго-крит и синтез XP",
+    role: "КЛАСС: ИНТЕЛЛЕКТ",
     spriteKey: "ship_stinger",
+    startWeapon: "vortex",
     price: 350,
     agi: 65,
     str: 55,
@@ -120,8 +123,8 @@ const UPGRADE_CATALOG = [
     name: "Авто-бластер",
     icon: "✦",
     color: "#38bdf8",
-    newDesc: "+30% урон, +8% к скорости атаки",
-    upgradeDesc: "+30% урон, +8% к скорости атаки"
+    newDesc: "Урон 1.0 • Авто-выстрел",
+    upgradeDesc: "+8% к скорости атаки"
   },
   {
     id: "orbitals",
@@ -130,8 +133,8 @@ const UPGRADE_CATALOG = [
     name: "Орбитальные сферы",
     icon: "❂",
     color: "#a855f7",
-    newDesc: "+1 сфера, +25% урон",
-    upgradeDesc: "+1 сфера, +25% урон"
+    newDesc: "Урон 0.9 • Ближний бой",
+    upgradeDesc: "+1 сфера"
   },
   {
     id: "rear_cannon",
@@ -140,8 +143,8 @@ const UPGRADE_CATALOG = [
     name: "Кормовой лазер",
     icon: "«",
     color: "#f97316",
-    newDesc: "+35% урон назад, +1 пробитие",
-    upgradeDesc: "+35% урон назад, +1 пробитие"
+    newDesc: "Урон 1.5 • Выстрел назад",
+    upgradeDesc: "+1 пробитие"
   },
   {
     id: "missiles",
@@ -150,8 +153,8 @@ const UPGRADE_CATALOG = [
     name: "Крылатая ракета",
     icon: "▲",
     color: "#ef4444",
-    newDesc: "+65% урон взрыва, +12 радиус",
-    upgradeDesc: "+65% урон взрыва, +12 радиус"
+    newDesc: "Урон 1.9 • Автонаведение",
+    upgradeDesc: "+12 радиус взрыва"
   },
   {
     id: "nova",
@@ -160,8 +163,8 @@ const UPGRADE_CATALOG = [
     name: "Сверхновая",
     icon: "✺",
     color: "#fde047",
-    newDesc: "+2 снаряда по кругу, +28% урон",
-    upgradeDesc: "+2 снаряда по кругу, +28% урон"
+    newDesc: "Урон 1.1 • Круговой залп",
+    upgradeDesc: "+2 снаряда по кругу"
   },
   {
     id: "lightning",
@@ -170,8 +173,8 @@ const UPGRADE_CATALOG = [
     name: "Цепная молния",
     icon: "⚡",
     color: "#60a5fa",
-    newDesc: "+1 цепной разряд, +35% урон",
-    upgradeDesc: "+1 цепной разряд, +35% урон"
+    newDesc: "Урон 1.4 • Цепной ток",
+    upgradeDesc: "+1 цепной разряд"
   },
   {
     id: "mines",
@@ -180,8 +183,8 @@ const UPGRADE_CATALOG = [
     name: "Космо-мины",
     icon: "◉",
     color: "#fb923c",
-    newDesc: "+75% урон мины, +12 радиус",
-    upgradeDesc: "+75% урон мины, +12 радиус"
+    newDesc: "Урон 2.6 • Контактный взрыв",
+    upgradeDesc: "+12 радиус мины"
   },
   {
     id: "shockwave",
@@ -190,8 +193,8 @@ const UPGRADE_CATALOG = [
     name: "Силовая волна",
     icon: "◎",
     color: "#2dd4bf",
-    newDesc: "+32% урон волны, +22 радиус",
-    upgradeDesc: "+32% урон волны, +22 радиус"
+    newDesc: "Урон 1.3 • Отталкивание",
+    upgradeDesc: "+22 радиус волны"
   },
   {
     id: "shotgun",
@@ -200,8 +203,8 @@ const UPGRADE_CATALOG = [
     name: "Дробовик",
     icon: "⋮",
     color: "#f43f5e",
-    newDesc: "+1 снаряд в залпе, +20% урон",
-    upgradeDesc: "+1 снаряд в залпе, +20% урон"
+    newDesc: "Урон 0.8 • Ближний веер",
+    upgradeDesc: "+1 снаряд в залпе"
   },
   {
     id: "railgun",
@@ -210,8 +213,8 @@ const UPGRADE_CATALOG = [
     name: "Рельсотрон",
     icon: "━",
     color: "#e879f9",
-    newDesc: "+35% урон луча, +10% к скорости атаки",
-    upgradeDesc: "+35% урон луча, +10% к скорости атаки"
+    newDesc: "Урон 3.2 • Сквозной луч",
+    upgradeDesc: "+10% к скорости атаки"
   },
   {
     id: "plasma_trail",
@@ -220,8 +223,8 @@ const UPGRADE_CATALOG = [
     name: "Плазменный след",
     icon: "≈",
     color: "#4ade80",
-    newDesc: "+28% урон зоны, +15% длительность",
-    upgradeDesc: "+28% урон зоны, +15% длительность"
+    newDesc: "Урон 0.5 • Огненный след",
+    upgradeDesc: "+15% длительность зон"
   },
   {
     id: "orbital_strike",
@@ -230,8 +233,8 @@ const UPGRADE_CATALOG = [
     name: "Орбитальный удар",
     icon: "☄",
     color: "#facc15",
-    newDesc: "+30% урон по области, +12 радиус",
-    upgradeDesc: "+30% урон по области, +12 радиус"
+    newDesc: "Урон 2.5 • Удар по области",
+    upgradeDesc: "+12 радиус удара"
   },
   {
     id: "boomerang",
@@ -240,8 +243,8 @@ const UPGRADE_CATALOG = [
     name: "Фазовый бумеранг",
     icon: "❖",
     color: "#22d3ee",
-    newDesc: "+30% урон клинка, +28 дальность",
-    upgradeDesc: "+30% урон клинка, +28 дальность"
+    newDesc: "Урон 1.4 • Возвратный клинок",
+    upgradeDesc: "+28 дальность клинка"
   },
   {
     id: "cryo_pulse",
@@ -250,8 +253,8 @@ const UPGRADE_CATALOG = [
     name: "Крио-импульс",
     icon: "❄",
     color: "#67e8f9",
-    newDesc: "-50% скорость врагов, +28% урон",
-    upgradeDesc: "-50% скорость врагов, +28% урон"
+    newDesc: "Урон 1.1 • Заморозка 50%",
+    upgradeDesc: "+24 радиус холода"
   },
   {
     id: "vortex",
@@ -260,8 +263,8 @@ const UPGRADE_CATALOG = [
     name: "Грави-вихрь",
     icon: "۞",
     color: "#c084fc",
-    newDesc: "+30% урон стяжки, +14 радиус",
-    upgradeDesc: "+30% урон стяжки, +14 радиус"
+    newDesc: "Урон 0.9 • Стяжка врагов",
+    upgradeDesc: "+14 радиус стяжки"
   },
   {
     id: "laser_turret",
@@ -270,8 +273,8 @@ const UPGRADE_CATALOG = [
     name: "Авто-турель",
     icon: "⬡",
     color: "#34d399",
-    newDesc: "+24% урон турели, +10% к скорости атаки",
-    upgradeDesc: "+24% урон турели, +10% к скорости атаки"
+    newDesc: "Урон 0.9 • Автономный дрон",
+    upgradeDesc: "+10% к скорости атаки"
   },
   {
     id: "ricochet",
@@ -280,8 +283,8 @@ const UPGRADE_CATALOG = [
     name: "Рикошет-диск",
     icon: "⟡",
     color: "#f472b6",
-    newDesc: "+1 отскок диска, +26% урон",
-    upgradeDesc: "+1 отскок диска, +26% урон"
+    newDesc: "Урон 1.2 • Отскок по целям",
+    upgradeDesc: "+1 отскок диска"
   },
 
   // --- ПАССИВНЫЕ БАФФЫ (8 видов) ---
@@ -539,20 +542,45 @@ function drawRegularPolygon(c, x, y, radius, sides, rotation = 0) {
   c.closePath();
 }
 
+const OUTLINE_CANVAS_CACHE = {};
+
+function drawImageWithSolidOutline(c, img, key, size, outlineColor, thickness = 3) {
+  let maskCanvas = OUTLINE_CANVAS_CACHE[`${key}_${ outlineColor }`];
+  if (!maskCanvas && typeof document.createElement === "function") {
+    const off = document.createElement("canvas");
+    off.width = 128;
+    off.height = 128;
+    const octx = off.getContext("2d");
+    if (octx && typeof octx.drawImage === "function") {
+      octx.drawImage(img, 0, 0, 128, 128);
+      octx.globalCompositeOperation = "source-in";
+      octx.fillStyle = outlineColor;
+      octx.fillRect(0, 0, 128, 128);
+      maskCanvas = off;
+      OUTLINE_CANVAS_CACHE[`${key}_${ outlineColor }`] = maskCanvas;
+    }
+  }
+  if (maskCanvas) {
+    const dirs = [
+      [-thickness, 0], [thickness, 0], [0, -thickness], [0, thickness],
+      [-thickness * 0.7, -thickness * 0.7], [thickness * 0.7, -thickness * 0.7],
+      [-thickness * 0.7, thickness * 0.7], [thickness * 0.7, thickness * 0.7]
+    ];
+    for (const [dx, dy] of dirs) {
+      c.drawImage(maskCanvas, -size + dx, -size + dy, size * 2, size * 2);
+    }
+  }
+  c.drawImage(img, -size, -size, size * 2, size * 2);
+}
+
 function drawShipSprite(c, shipId, size) {
-  // Чёткая белая обводка-ореол вокруг основного корабля, чтобы он отделялся от врагов
+  // Чёткая белая обводка строго по контуру без свечения у всех трёх кораблей
   c.save();
-  c.shadowColor = "#ffffff";
-  c.shadowBlur = 14;
-  c.strokeStyle = "#ffffff";
-  c.lineWidth = 3.5;
+  c.shadowBlur = 0;
 
   const spriteKey = `ship_${shipId}`;
   if (hasSprite(spriteKey)) {
-    c.beginPath();
-    c.arc(0, 0, size * 0.96, 0, Math.PI * 2);
-    c.stroke();
-    c.drawImage(LOADED_IMAGES[spriteKey], -size, -size, size * 2, size * 2);
+    drawImageWithSolidOutline(c, LOADED_IMAGES[spriteKey], spriteKey, size, "#ffffff", 3);
     c.restore();
     return;
   }
@@ -560,7 +588,7 @@ function drawShipSprite(c, shipId, size) {
   if (shipId === "stinger") {
     c.fillStyle = "#0ea5e9";
     c.strokeStyle = "#ffffff";
-    c.lineWidth = 4;
+    c.lineWidth = 3.5;
     c.beginPath();
     c.moveTo(size * 1.15, 0);
     c.lineTo(-size * 0.9, -size * 0.95);
@@ -580,7 +608,7 @@ function drawShipSprite(c, shipId, size) {
   } else if (shipId === "titan") {
     c.fillStyle = "#d97706";
     c.strokeStyle = "#ffffff";
-    c.lineWidth = 4.5;
+    c.lineWidth = 4;
     drawRegularPolygon(c, 0, 0, size * 1.05, 6, 0);
     c.fill();
     c.stroke();
@@ -594,7 +622,7 @@ function drawShipSprite(c, shipId, size) {
   } else {
     c.fillStyle = "#3b82f6";
     c.strokeStyle = "#ffffff";
-    c.lineWidth = 4;
+    c.lineWidth = 3.5;
     drawRegularPolygon(c, 0, 0, size, 3, Math.PI);
     c.fill();
     c.stroke();
@@ -605,63 +633,55 @@ function drawShipSprite(c, shipId, size) {
 function drawEnemySprite(c, enemy, now) {
   const key = enemy.isBoss ? `boss_${enemy.bossType}` : `enemy_${enemy.type}`;
   if (hasSprite(key)) {
-    c.save();
-    c.globalAlpha = 0.86;
-    c.drawImage(LOADED_IMAGES[key], -enemy.size, -enemy.size, enemy.size * 2, enemy.size * 2);
-    // Приглушённая тёмно-багровая тонировка поверх врага, чтобы он не сливался с игроком
-    c.fillStyle = "rgba(45, 10, 20, 0.28)";
-    c.beginPath();
-    c.arc(0, 0, enemy.size * 0.9, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
+    drawImageWithSolidOutline(c, LOADED_IMAGES[key], key, enemy.size, "#ff2a4b", 2.5);
     return;
   }
 
   const s = enemy.size;
   if (enemy.isBoss) {
     if (enemy.bossType === "overlord") {
-      c.fillStyle = "#5f1111";
-      c.strokeStyle = "#b91c1c";
-      c.lineWidth = 4;
+      c.fillStyle = "#7f1d1d";
+      c.strokeStyle = "#ff2a4b";
+      c.lineWidth = 4.5;
       drawRegularPolygon(c, 0, 0, s, 6, 0);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#991b1b";
+      c.fillStyle = "#dc2626";
       drawRegularPolygon(c, 0, 0, s * 0.65, 6, now * 0.002);
       c.fill();
 
-      c.fillStyle = "#f87171";
+      c.fillStyle = "#fde047";
       c.beginPath();
       c.arc(0, 0, s * 0.24, 0, Math.PI * 2);
       c.fill();
     } else {
-      c.strokeStyle = "#7e22ce";
+      c.strokeStyle = "#e879f9";
       c.lineWidth = 5;
       c.beginPath();
       c.arc(0, 0, s * 0.95, 0, Math.PI * 2);
       c.stroke();
 
-      c.fillStyle = "#3b0764";
-      c.strokeStyle = "#9333ea";
-      c.lineWidth = 3.5;
+      c.fillStyle = "#4c1d95";
+      c.strokeStyle = "#f0abfc";
+      c.lineWidth = 4;
       drawRegularPolygon(c, 0, 0, s * 0.82, 8, -now * 0.0025);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#a855f7";
+      c.fillStyle = "#c084fc";
       drawRegularPolygon(c, 0, 0, s * 0.42, 4, now * 0.004);
       c.fill();
     }
     return;
   }
 
-  // Более тёмная и сдержанная палитра мобов для контраста с кораблём игрока
+  // Насыщенные враги с яркими цветными контурами (красный, жёлтый, оранжевый, пурпурный)
   switch (enemy.type) {
     case "fast":
-      c.fillStyle = "#854d0e";
-      c.strokeStyle = "#ca8a04";
-      c.lineWidth = 2.5;
+      c.fillStyle = "#ca8a04";
+      c.strokeStyle = "#fde047";
+      c.lineWidth = 3;
       c.beginPath();
       c.moveTo(s * 1.15, 0);
       c.lineTo(0, -s * 0.7);
@@ -673,21 +693,21 @@ function drawEnemySprite(c, enemy, now) {
       break;
 
     case "tank":
-      c.fillStyle = "#691414";
-      c.strokeStyle = "#991b1b";
-      c.lineWidth = 3.5;
+      c.fillStyle = "#991b1b";
+      c.strokeStyle = "#ff2a4b";
+      c.lineWidth = 4;
       drawRegularPolygon(c, 0, 0, s, 8, Math.PI / 8);
       c.fill();
       c.stroke();
-      c.fillStyle = "#450a0a";
+      c.fillStyle = "#5f1111";
       drawRegularPolygon(c, 0, 0, s * 0.58, 8, Math.PI / 8);
       c.fill();
       break;
 
     case "shooter":
-      c.fillStyle = "#4c1d95";
-      c.strokeStyle = "#7e22ce";
-      c.lineWidth = 2.5;
+      c.fillStyle = "#6b21a8";
+      c.strokeStyle = "#e879f9";
+      c.lineWidth = 3;
       c.beginPath();
       c.moveTo(s, 0);
       c.lineTo(-s * 0.85, -s * 0.9);
@@ -697,7 +717,7 @@ function drawEnemySprite(c, enemy, now) {
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#be123c";
+      c.fillStyle = "#ff2a4b";
       c.beginPath();
       c.arc(s * 0.2, 0, s * 0.25, 0, Math.PI * 2);
       c.fill();
@@ -705,14 +725,14 @@ function drawEnemySprite(c, enemy, now) {
 
     case "kamikaze": {
       const pulse = 1 + Math.sin(now * 0.014) * 0.12;
-      c.fillStyle = enemy.enraged ? "#991b1b" : "#9a3412";
-      c.strokeStyle = "#ea580c";
-      c.lineWidth = 2.5;
+      c.fillStyle = enemy.enraged ? "#dc2626" : "#c2410c";
+      c.strokeStyle = "#fde047";
+      c.lineWidth = 3;
       drawRegularPolygon(c, 0, 0, s * pulse, 5, now * 0.005);
       c.fill();
       c.stroke();
 
-      c.fillStyle = "#f97316";
+      c.fillStyle = "#fef08a";
       c.beginPath();
       c.arc(0, 0, s * 0.3, 0, Math.PI * 2);
       c.fill();
@@ -720,9 +740,9 @@ function drawEnemySprite(c, enemy, now) {
     }
 
     default:
-      c.fillStyle = "#14532d";
-      c.strokeStyle = "#16a34a";
-      c.lineWidth = 2.5;
+      c.fillStyle = "#15803d";
+      c.strokeStyle = "#ff2a4b";
+      c.lineWidth = 3;
       c.beginPath();
       c.arc(0, 0, s, 0, Math.PI * 2);
       c.fill();
@@ -1005,15 +1025,12 @@ function makeCardInstance(baseItem, allowLockedUpgrade = true) {
     return { ...baseItem, isUpgradeCard: true, isLocked: false };
   }
   const hasWeapon = (player.weapons[baseItem.id] || 0) > 0;
-  if (hasWeapon) {
-    return { ...baseItem, isUpgradeCard: true, isLocked: false };
-  }
-  // Оружия ещё нет у игрока: иногда выпадает само оружие (доступно), а иногда — улучшение к нему (серое/недоступно)
-  const rollAsUpgrade = allowLockedUpgrade && Math.random() < 0.34;
+  // В слотах для каждого оружия выпадает либо само оружие (isUpgradeCard: false), либо улучшение на него (isUpgradeCard: true)
+  const rollAsUpgrade = allowLockedUpgrade ? Math.random() < (hasWeapon ? 0.65 : 0.38) : false;
   return {
     ...baseItem,
     isUpgradeCard: rollAsUpgrade,
-    isLocked: rollAsUpgrade
+    isLocked: rollAsUpgrade && !hasWeapon // Если выпало улучшение на оружие, которого ещё нет — карточка серая и недоступна
   };
 }
 
@@ -1109,16 +1126,13 @@ function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "")
     iconEl.style.color = item.isLocked ? "#64748b" : item.color;
   }
   if (nameEl) {
-    nameEl.textContent = item.isLocked ? `${item.name} (УЛУЧШ.)` : item.name;
+    nameEl.textContent = item.name;
   }
   if (descEl) {
-    if (item.isLocked) {
-      descEl.textContent = `НЕТ ОРУЖИЯ • ${item.upgradeDesc}`;
-    } else if (item.kind === "weapon" && getUpgradeCurrentLevel(item.id) === 0 && !item.isUpgradeCard) {
-      descEl.textContent = `НОВОЕ ОРУЖИЕ • ${item.newDesc}`;
-    } else {
-      descEl.textContent = item.upgradeDesc;
-    }
+    // Без лишних слов типа «НОВОЕ ОРУЖИЕ» или «НЕТ ОРУЖИЯ»:
+    // Если выпало само оружие -> краткая подпись урона и сути (newDesc)
+    // Если выпало улучшение -> краткий бонус (+1 сфера и т.д.)
+    descEl.textContent = item.isUpgradeCard ? item.upgradeDesc : item.newDesc;
   }
   if (tagEl) {
     tagEl.className = `dmw-side-badge ${badgeClass}`.trim();
@@ -1219,26 +1233,21 @@ function openLevelUpModal(trigger = "levelup") {
 }
 
 function triggerSplashSuperStrike() {
-  // Убивает всех обычных врагов на карте, оставляет весь их лут, но НЕ начисляет за них опыт (XP)
-  for (let i = enemies.length - 1; i >= 0; i--) {
+  // SPLASH!-удар уничтожает всех обычных врагов на карте в течение 2.5–3 секунд (каскадом по мере волны),
+  // оставляет весь их лут, но НЕ начисляет за них опыт (XP)
+  for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    spawnParticles(e.x, e.y, "#f472b6", 10);
-    spawnParticles(e.x, e.y, "#67e8f9", 10);
-    if (e.isBoss) {
-      e.health = Math.max(1, e.health - Math.round(e.maxHealth * 0.22));
-    } else {
-      spawnEnemyDrops(e);
-      score += e.scoreValue || 1;
-      enemies.splice(i, 1);
-    }
+    const dist = Math.hypot(e.x - player.x, e.y - player.y);
+    // Таймер гибели от 18 до 155 кадров (~0.3с — 2.6с), чтобы насладиться каскадной зачисткой
+    e.splashDoomTimer = Math.max(12, Math.min(155, Math.round(18 + (dist / 950) * 135 + Math.random() * 18)));
   }
   activeBeams.push({
     kind: "splash",
     x: player.x,
     y: player.y,
-    maxR: 1200,
-    life: 46,
-    maxLife: 46
+    maxR: 1350,
+    life: 165,
+    maxLife: 165
   });
   addFloatingText(player.x, player.y - 60, "SPLASH! X3", "#67e8f9");
 }
@@ -1248,9 +1257,14 @@ function applyUpgradeItem(item, levelsToGain = 1) {
   for (let step = 0; step < levelsToGain; step++) {
     if (item.kind === "weapon") {
       const prev = player.weapons[item.id] || 0;
-      player.weapons[item.id] = prev + 1;
       if (prev === 0) {
+        player.weapons[item.id] = 1;
         weaponTimers[item.id] = 0;
+      } else if (item.isUpgradeCard) {
+        player.weapons[item.id] = prev + 1;
+      } else {
+        // Повторный выбор карточки самого оружия просто добавляет немного к урону
+        player.dmgMult += 0.14;
       }
     } else {
       const prev = player.buffs[item.id] || 0;
@@ -1917,7 +1931,7 @@ function updatePlayerWeapons(now) {
   // 15. ГРАВИ-ВИХРЬ (vortex)
   if (player.weapons.vortex && enemies.length > 0) {
     const lvl = player.weapons.vortex;
-    const cd = (3400 * Math.pow(0.91, lvl - 1)) / totalHaste;
+    const cd = (2050 * Math.pow(0.91, lvl - 1)) / totalHaste;
     if (now - (weaponTimers.vortex || 0) >= cd) {
       weaponTimers.vortex = now;
       const target = nearest || enemies[0];
@@ -1927,8 +1941,8 @@ function updatePlayerWeapons(now) {
           x: target.x,
           y: target.y,
           radius: 135 + lvl * 14,
-          pullStrength: 1.35 + lvl * 0.18,
-          damage: baseDmg * (0.55 + (lvl - 1) * 0.18),
+          pullStrength: 1.55 + lvl * 0.2,
+          damage: baseDmg * (0.85 + (lvl - 1) * 0.22),
           life,
           maxLife: life
         });
@@ -2612,6 +2626,28 @@ function updateEnemies(now) {
 
   for (let i = enemies.length - 1; i >= 0; i--) {
     const enemy = enemies[i];
+
+    // Каскадное уничтожение от SPLASH!-удара (в течение 2.5–3 секунд, с лутом, но без начисления XP)
+    if (enemy.splashDoomTimer !== undefined) {
+      enemy.splashDoomTimer--;
+      if (enemy.splashDoomTimer % 6 === 0) {
+        spawnParticles(enemy.x, enemy.y, "#67e8f9", 2);
+      }
+      if (enemy.splashDoomTimer <= 0) {
+        spawnParticles(enemy.x, enemy.y, "#f472b6", 12);
+        spawnParticles(enemy.x, enemy.y, "#67e8f9", 12);
+        if (enemy.isBoss) {
+          enemy.health = Math.max(1, enemy.health - Math.round(enemy.maxHealth * 0.25));
+          delete enemy.splashDoomTimer;
+        } else {
+          spawnEnemyDrops(enemy);
+          score += enemy.scoreValue || 1;
+          enemies.splice(i, 1);
+          continue;
+        }
+      }
+    }
+
     let dx = player.x - enemy.x;
     let dy = player.y - enemy.y;
     let distance = Math.hypot(dx, dy);
@@ -3438,7 +3474,8 @@ function applySelectedShipStats() {
   player.xpMult = ship.baseXpMult || 1.0;
   player.coinBonus = 0.0;
   player.lastRegenTime = 0;
-  player.weapons = { blaster: 1 };
+  const startWeaponId = ship.startWeapon || "blaster";
+  player.weapons = { [startWeaponId]: 1 };
   player.buffs = {};
 }
 
