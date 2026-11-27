@@ -3578,9 +3578,10 @@ function triggerGameOver() {
   document.getElementById("endTotalCoins").textContent = saveData.coins;
 
   const revBtn = document.getElementById("reviveButton");
+  const revCostEl = document.getElementById("reviveCostVal");
   if (revBtn) {
     const revCost = getReviveCost();
-    revBtn.textContent = `ПРОДОЛЖИТЬ ЗА ${revCost} COINS`;
+    if (revCostEl) revCostEl.textContent = `${revCost}`;
     revBtn.disabled = saveData.coins < revCost;
   }
 
@@ -3665,8 +3666,19 @@ function gameLoop(now = performance.now()) {
       updateSlotMachine(now);
     }
     if (!gameOver && !isLevelUpPaused && !isPaused) {
-      const nextX = player.x + (player.targetX - player.x) * player.speed;
-      const nextY = player.y + (player.targetY - player.y) * player.speed;
+      // Плавное скольжение за свайпом + ограничение максимальной скорости при далёком клике
+      const dxTarget = player.targetX - player.x;
+      const dyTarget = player.targetY - player.y;
+      const distTarget = Math.hypot(dxTarget, dyTarget);
+      const maxStep = player.speed * 165;
+      let nextX = player.x;
+      let nextY = player.y;
+      if (distTarget > 0.5) {
+        const smoothStep = distTarget * player.speed;
+        const step = Math.min(smoothStep, maxStep);
+        nextX = player.x + (dxTarget / distTarget) * step;
+        nextY = player.y + (dyTarget / distTarget) * step;
+      }
       player.vx = nextX - player.x;
       player.vy = nextY - player.y;
       player.x = nextX;
