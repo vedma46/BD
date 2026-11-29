@@ -408,6 +408,12 @@ html, body {
   transform: skewX(-4deg) scale(0.95);
 }
 
+.revive-btn.revive-sale {
+  border-color: #fde047;
+  box-shadow: 0 0 28px rgba(253, 224, 71, 0.55), inset 0 0 18px rgba(253, 224, 71, 0.25);
+  animation-duration: 0.8s;
+}
+
 .revive-btn:disabled {
   animation: none;
   opacity: 0.36;

@@ -474,6 +474,16 @@ let nextCometAt = 0;
 let nextWaveAt = 0;
 let waveSpawnLeft = 0;
 let lastWaveTick = 0;
+// FLOW DIRECTOR — скрытая «режиссура» удержания (аналог path proximity в Candy Crush):
+// игра отслеживает пульс забега и аккуратно подкручивает шансы слотов, дропов и волн
+let lastDamageTime = 0;
+let drySpins = 0;
+let clutchPending = false;
+let lastClutchTime = -99999;
+let lastHarderTarget = -1;
+let nextRunBoostUntil = 0;
+let lastRunNearMiss = false;
+let reviveNearMiss = false;
 const COMBO_TIERS = [
   { kills: 55, mult: 13 },
   { kills: 34, mult: 8 },
@@ -1135,6 +1145,42 @@ function addPlayerXp(amount, allowModalOpen = true) {
   }
 }
 
+// Единая точка «режиссёра»: считает пульс забега (HP, давление, близость к цели)
+// и возвращает модификаторы для слотов, дропов и спавна. Ничего не рисует и не меняет.
+function getDirectorMods(now) {
+  const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 0;
+  let enemiesNear = 0;
+  let totalEnemies = 0;
+  for (const e of enemies) {
+    if (e.isBoss || e.type === "comet") continue;
+    totalEnemies++;
+    if (Math.hypot(e.x - player.x, e.y - player.y) < 380) enemiesNear++;
+  }
+  if (activeBoss) totalEnemies += 4;
+
+  // Ближайшая цель забега: следующая звезда, следующий босс или личный рекорд
+  let goalTarget = Infinity;
+  if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
+    goalTarget = RUN_STAR_MILESTONES[runStarsClaimed].score;
+  }
+  if (!activeBoss && nextBossScore > score) goalTarget = Math.min(goalTarget, nextBossScore);
+  if (saveData.highScore > score) goalTarget = Math.min(goalTarget, saveData.highScore);
+  const goalGap = goalTarget === Infinity ? Infinity : goalTarget - score;
+  const nearGoal = goalGap > 0 && goalGap <= Math.max(28, goalTarget * 0.16);
+
+  return {
+    hpRatio,
+    enemiesNear,
+    totalEnemies,
+    goalTarget,
+    goalGap,
+    nearGoal,
+    drowning: hpRatio <= 0.3 && (enemiesNear >= 5 || totalEnemies >= 16),
+    lowHp: hpRatio <= 0.45,
+    bored: hpRatio >= 0.85 && now - lastDamageTime > 15000 && score >= 120
+  };
+}
+
 function maybeTriggerKillSlot(isBoss = false) {
   if (gameOver || isLevelUpPaused || isPaused || pendingLevelUps > 0) return;
   const now = performance.now();
@@ -1154,8 +1200,16 @@ function maybeTriggerKillSlot(isBoss = false) {
     chance = 0.022; // Очень редко при одиночных убийствах
   }
 
+  // Режиссёр: «чудо на последнем издыхании», подталкивание у цели, бонус отыгрыша
+  const mods = getDirectorMods(now);
+  const clutch = !isBoss && mods.drowning && now - lastClutchTime > 45000;
+  if (clutch) chance = Math.max(chance, 0.55);
+  if (mods.nearGoal && mods.lowHp) chance *= 1.5;
+  if (now < nextRunBoostUntil) chance *= 1.8;
+
   if (Math.random() < chance) {
     recentKillTimestamps = [];
+    if (clutch) clutchPending = true; // Следующая крутка этого слота — спасительная
     openLevelUpModal("kill");
   }
 }
@@ -1182,6 +1236,11 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     return filtered[Math.floor(Math.random() * filtered.length)] || pool[0];
   };
 
+  // Режиссёр: сухая серия круток без ULTRA/SPLASH мягко растит шанс чуда (pity-таймер)
+  const clutch = clutchPending && (trigger === "kill" || isPaidReroll);
+  if (clutch) clutchPending = false;
+  const pityBoost = Math.min(0.34, Math.max(0, drySpins - 4) * 0.055);
+
   const roll = Math.random();
   let ultraChance = 0.16;
   let pairChance = 0.52;
@@ -1192,14 +1251,21 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     ultraChance = 0.14;
     pairChance = 0.46;
   }
+  if (clutch) {
+    ultraChance = 0.62; // Спасительный слот: ULTRA почти гарантирован
+    pairChance = 0.30;
+  } else {
+    ultraChance = Math.min(0.85, ultraChance + pityBoost);
+  }
 
   // Генерируем 3 цифры (1..9) для левых верхних кружков
   const dRoll = Math.random();
   let digits;
-  if (dRoll < 0.16) {
+  let tripleDigitChance = 0.16 + (clutch ? 0.44 : pityBoost * 0.6);
+  if (dRoll < tripleDigitChance) {
     const d = 1 + Math.floor(Math.random() * 9);
     digits = [d, d, d];
-  } else if (dRoll < 0.48) {
+  } else if (dRoll < tripleDigitChance + 0.32) {
     const d1 = 1 + Math.floor(Math.random() * 9);
     let d2 = 1 + Math.floor(Math.random() * 9);
     if (d2 === d1) d2 = (d1 % 9) + 1;
@@ -1221,7 +1287,11 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
   }
 
   if (roll < ultraChance) {
-    const win = makeCardInstance(pickRandom(), true);
+    // При спасительной крутке предпочитаем карточки зачистки экрана и выживания
+    const CLUTCH_POOL = ["nova", "lightning", "shockwave", "orbital_strike", "cryo_pulse", "vortex", "buff_hp", "buff_defense", "buff_regen"];
+    const narrowed = clutch ? pool.filter(u => CLUTCH_POOL.includes(u.id)) : pool;
+    const base = narrowed.length ? narrowed[Math.floor(Math.random() * narrowed.length)] : pickRandom();
+    const win = makeCardInstance(base, true);
     return { items: [win, win, win], digits, outcome: "ultra", rewardItem: win };
   }
   if (roll < ultraChance + pairChance) {
@@ -1461,6 +1531,13 @@ function resolveSlotSpinOutcome(now) {
     pendingSplashStrike = true;
   } else if (isDigitPair) {
     addPlayerXp(1.6, false);
+  }
+
+  // Pity-таймер: ULTRA или тройные цифры сбрасывают «засуху», промахи её наращивают
+  if (slotState.outcome === "ultra" || isDigitTriple) {
+    drySpins = 0;
+  } else {
+    drySpins++;
   }
 
   const getBadgeComboClass = (idx) => {
@@ -2508,9 +2585,15 @@ function spawnEnemyDrops(enemy) {
     });
   }
 
-  if (Math.random() < 0.055) {
+  // Режиссёр: при низком HP чаще и «правильнее» падает помощь (аптечка/щит)
+  const dirDrop = getDirectorMods(performance.now());
+  let helpChance = 0.055;
+  if (dirDrop.hpRatio < 0.5) helpChance += (0.5 - dirDrop.hpRatio) * 0.30;
+  if (dirDrop.nearGoal) helpChance += 0.02;
+  if (Math.random() < helpChance) {
     const r = Math.random();
-    const kind = r < 0.45 ? "heal" : r < 0.78 ? "overdrive" : "shield";
+    const healW = dirDrop.hpRatio < 0.5 ? 0.68 : 0.45;
+    const kind = r < healW ? "heal" : r < healW + 0.33 ? "overdrive" : "shield";
     drops.push({
       x: enemy.x + getRandomInt(-18, 18),
       y: enemy.y + getRandomInt(-18, 18),
@@ -2532,6 +2615,7 @@ function damagePlayer(rawAmount, now) {
 
   const finalDamage = Math.max(1, Math.round(rawAmount * 0.85 * (1 - player.armor)));
   player.hp = Math.max(0, player.hp - finalDamage);
+  lastDamageTime = now;
   comboStreak = 0;
   comboMult = 1;
   player.invulnUntil = now + 650;
@@ -3851,7 +3935,9 @@ let sessionRevives = 0;
 
 function getReviveCost() {
   // Мастер-число 33 -> 108 -> 255...
-  return 33 + sessionRevives * 39 + sessionRevives * sessionRevives * 36;
+  const base = 33 + sessionRevives * 39 + sessionRevives * sessionRevives * 36;
+  // Режиссёр: умер в шаге от цели — возрождение ощутимо дешевле
+  return reviveNearMiss ? Math.max(13, Math.round(base * 0.55)) : base;
 }
 
 function resetBattleState() {
@@ -3882,6 +3968,15 @@ function resetBattleState() {
   lastWaveTick = 0;
   recentKillTimestamps = [];
   pendingSplashStrike = false;
+  // Сброс режиссёра; обидная смерть у цели → скрытый буст удачи первых ~25 сек забега
+  lastDamageTime = 0;
+  drySpins = 0;
+  clutchPending = false;
+  lastClutchTime = -99999;
+  lastHarderTarget = -1;
+  nextRunBoostUntil = lastRunNearMiss ? performance.now() + 25000 : 0;
+  lastRunNearMiss = false;
+  reviveNearMiss = false;
   bgOffsetX = 0;
   bgOffsetY = 0;
   bgVelX = 0;
@@ -3977,12 +4072,27 @@ function triggerGameOver() {
       : nearest ? `Ещё ${nearest.gap} оч. ${nearest.label}` : "";
   }
 
+  // Режиссёр: смерть в преддверии цели — скидка на возрождение + слот «второе дыхание»,
+  // а без возрождения — скрытый буст удачи на старте следующего забега
+  const nearestGap = (() => {
+    const t = [];
+    if (runStarsClaimed < RUN_STAR_MILESTONES.length) t.push(RUN_STAR_MILESTONES[runStarsClaimed].score - score);
+    if (!activeBoss && nextBossScore > score) t.push(nextBossScore - score);
+    if (score < prevBest) t.push(prevBest - score);
+    const g = t.filter(x => x > 0);
+    return g.length ? Math.min(...g) : Infinity;
+  })();
+  const bossAlmostDown = activeBoss && activeBoss.health <= activeBoss.maxHealth * 0.25;
+  reviveNearMiss = nearestGap <= 40 || bossAlmostDown;
+  lastRunNearMiss = reviveNearMiss || nearestGap <= 20;
+
   const revBtn = document.getElementById("reviveButton");
   const revCostEl = document.getElementById("reviveCostVal");
   if (revBtn) {
     const revCost = getReviveCost();
     if (revCostEl) revCostEl.textContent = `${revCost}`;
     revBtn.disabled = saveData.coins < revCost;
+    revBtn.classList.toggle("revive-sale", reviveNearMiss);
   }
 
   gameOverOverlay.classList.remove("hidden");
@@ -4021,6 +4131,13 @@ function reviveGame() {
   gameOverOverlay.classList.add("hidden");
   musicToggle.style.display = "flex";
   lastSpawnTime = now;
+
+  // «Второе дыхание»: возрождение у самой цели сразу дарит призовой слот
+  if (reviveNearMiss) {
+    reviveNearMiss = false;
+    clutchPending = true;
+    openLevelUpModal("kill");
+  }
 }
 
 function restartGame() {
@@ -4095,7 +4212,18 @@ function gameLoop(now = performance.now()) {
       // Темп спавна растёт с прокачкой героя: на LVL 1 редкий ручей (~2.4 сек),
       // чем выше уровень — тем плотнее поток врагов (до ~0.6 сек)
       const baseInterval = Math.max(700, 2600 - playerLevel * 110);
-      const effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
+      let effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
+
+      // Режиссёр: дышит вместе с забегом — давит при доминации, отпускает когда прижало
+      const dirMods = getDirectorMods(now);
+      if (dirMods.bored) effectiveSpawnInterval *= 0.85;
+      if (dirMods.drowning) effectiveSpawnInterval *= 1.3;
+
+      // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая волна
+      if (dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
+        lastHarderTarget = dirMods.goalTarget;
+        waveSpawnLeft = Math.max(waveSpawnLeft, 5);
+      }
 
       if (!nextWaveAt) nextWaveAt = now + 18000;
       if (now >= nextWaveAt) {
