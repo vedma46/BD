@@ -111,12 +111,14 @@ html, body {
 }
 
 .coin-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff6a9, #ffbe1a 65%, #b87700 100%);
-  border: 2px solid #fff0a0;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(135deg, #67e8f9 0%, #f472b6 55%, #fde047 100%);
+  clip-path: polygon(50% 0%, 62% 35%, 98% 35%, 69% 57%, 80% 95%, 50% 71%, 20% 95%, 31% 57%, 2% 35%, 38% 35%);
   display: inline-block;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
 }
 
 /* Логотип */
@@ -350,6 +352,16 @@ html, body {
 
 .summary-val.gold {
   color: #ffd84d;
+}
+
+.near-miss-hint {
+  min-height: 34px;
+  margin-top: 8px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #f9a8d4;
+  text-shadow: 0 2px 12px rgba(244, 114, 182, 0.5);
 }
 
 .gameover-actions {
@@ -746,6 +758,7 @@ html, body {
 
 /* Киберпанк-визитка */
 .cyber-id-card {
+  position: relative;
   width: 100%;
   background: linear-gradient(135deg, rgba(17, 25, 44, 0.95) 0%, rgba(10, 15, 28, 0.98) 100%);
   border: 2px solid rgba(56, 189, 248, 0.5);
@@ -756,6 +769,136 @@ html, body {
   flex-direction: column;
   gap: 22px;
   box-shadow: inset 0 0 26px rgba(56, 189, 248, 0.08);
+}
+
+/* Шестерёнка режима разработчика в углу визитки */
+.dev-panel-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 2px solid rgba(52, 211, 153, 0.7);
+  background: rgba(6, 26, 20, 0.9);
+  color: #34d399;
+  font-size: 30px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.dev-panel-btn:hover {
+  background: rgba(16, 46, 36, 0.95);
+}
+
+/* Окно режима разработчика поверх паузы */
+.dev-overlay {
+  z-index: 70;
+  background: rgba(3, 6, 14, 0.9);
+}
+
+.dev-modal {
+  width: 940px;
+  max-height: 1700px;
+  overflow-y: auto;
+  background: linear-gradient(150deg, rgba(10, 18, 30, 0.98), rgba(6, 10, 20, 0.99));
+  border: 3px solid rgba(52, 211, 153, 0.55);
+  border-radius: 26px;
+  padding: 32px 36px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dev-close-btn {
+  padding: 12px 26px !important;
+  font-size: 24px !important;
+}
+
+.dev-section-label {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #34d399;
+}
+
+.dev-ship-list {
+  display: flex;
+  gap: 14px;
+}
+
+.dev-ship-btn {
+  flex: 1;
+  padding: 18px 10px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.dev-ship-btn.active {
+  border-color: #34d399;
+  color: #34d399;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+}
+
+.dev-upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.dev-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 14px 6px 10px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.9);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.dev-chip:hover {
+  transform: translateY(-3px);
+  background: rgba(30, 41, 66, 0.95);
+}
+
+.dev-chip.owned {
+  background: rgba(30, 48, 42, 0.95);
+}
+
+.dev-chip-attr {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dev-chip-icon {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.dev-chip-name {
+  font-size: 14px;
+  color: #cbd5e1;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.dev-chip-lvl {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
 }
 
 .cyber-id-top {

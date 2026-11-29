@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="style.css?v=36" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -121,6 +121,7 @@
 
         <!-- Минималистичная киберпанк-визитка текущей сессии -->
         <div class="cyber-id-card">
+          <button id="devPanelBtn" class="dev-panel-btn" onclick="openDevPanel()">&#9881;</button>
           <div class="cyber-id-top">
             <div class="cyber-avatar-box">
               <canvas id="pauseShipCanvas" width="130" height="130"></canvas>
@@ -178,6 +179,20 @@
       </div>
     </div>
 
+    <!-- Режим разработчика (временно): любой скин корабля + любые улучшения -->
+    <div id="devOverlay" class="overlay dev-overlay hidden">
+      <div class="dev-modal animate-in">
+        <div class="pause-header-row">
+          <h2 class="pause-title">DEV</h2>
+          <button class="pause-action-btn dev-close-btn" onclick="closeDevPanel()">ЗАКРЫТЬ</button>
+        </div>
+        <div class="dev-section-label">КОРАБЛЬ</div>
+        <div id="devShipList" class="dev-ship-list"></div>
+        <div class="dev-section-label">УЛУЧШЕНИЯ</div>
+        <div id="devUpgradeGrid" class="dev-upgrade-grid"></div>
+      </div>
+    </div>
+
     <!-- Экран окончания игры -->
     <div id="gameOverOverlay" class="overlay hidden">
       <img id="gameOverImg" src="gameover.png" alt="Game Over">
@@ -196,6 +211,7 @@
           <span id="endTotalCoins" class="summary-val gold">0 (+0)</span>
         </div>
       </div>
+      <div id="nearMissHint" class="near-miss-hint"></div>
 
       <div class="gameover-actions">
         <button id="restartButton" class="img-btn" onclick="restartGame()">
@@ -314,6 +330,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=26"></script>
+  <script src="game.js?v=36"></script>
 </body>
 </html>

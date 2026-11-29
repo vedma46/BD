@@ -47,6 +47,10 @@ function hasSprite(key) {
 // ============================================================================
 // 2. КОНФИГУРАЦИЯ КОРАБЛЕЙ И КАТАЛОГ ПРОКАЧКИ (12 ОРУДИЙ + 5 БАФФОВ)
 // ============================================================================
+const PHI = 1.6180339887; // Золотое сечение
+const ENEMY_SPEED_MULT = 0.67; // Базовое замедление врагов и их снарядов на ~1/3
+const TEMPO = 0.67; // Глобальный темп игры: движение, снаряды, частицы и анимации на ~1/3 медленнее
+
 const SHIPS = [
   {
     id: "scout",
@@ -55,15 +59,15 @@ const SHIPS = [
     spriteKey: "ship_scout",
     startWeapon: "blaster",
     price: 0,
-    agi: 92,
+    agi: 93,
     str: 45,
-    int: 50,
-    maxHp: 95,
+    int: 54,
+    maxHp: 99,
     damage: 1.0,
-    fireCooldown: 250,
-    moveSpeed: 0.017,
-    armor: 0.05,
-    baseCrit: 0.05,
+    fireCooldown: 252,
+    moveSpeed: 0.011,
+    armor: 0.06,
+    baseCrit: 0.06,
     baseXpMult: 1.0,
     baseMagnet: 1.0
   },
@@ -73,15 +77,15 @@ const SHIPS = [
     role: "КЛАСС: СИЛА",
     spriteKey: "ship_titan",
     startWeapon: "orbitals",
-    price: 2500,
-    agi: 56,
-    str: 96,
+    price: 333,
+    agi: 54,
+    str: 99,
     int: 45,
     maxHp: 180,
-    damage: 1.7,
-    fireCooldown: 370,
-    moveSpeed: 0.014,
-    armor: 0.25,
+    damage: 1.62,
+    fireCooldown: 369,
+    moveSpeed: 0.0095,
+    armor: 0.27,
     baseCrit: 0.0,
     baseXpMult: 1.0,
     baseMagnet: 1.0
@@ -92,18 +96,18 @@ const SHIPS = [
     role: "КЛАСС: ИНТЕЛЛЕКТ",
     spriteKey: "ship_stinger",
     startWeapon: "vortex",
-    price: 6000,
-    agi: 65,
-    str: 55,
-    int: 96,
-    maxHp: 115,
-    damage: 1.25,
-    fireCooldown: 300,
-    moveSpeed: 0.014,
+    price: 888,
+    agi: 63,
+    str: 54,
+    int: 99,
+    maxHp: 108,
+    damage: 1.26,
+    fireCooldown: 288,
+    moveSpeed: 0.0095,
     armor: 0.12,
-    baseCrit: 0.16,
-    baseXpMult: 1.25,
-    baseMagnet: 1.35
+    baseCrit: 0.18,
+    baseXpMult: 1.27,
+    baseMagnet: 1.44
   }
 ];
 
@@ -460,6 +464,28 @@ let previewShipIndex = 0;
 
 let score = 0;
 let runCoins = 0;
+// Каскадное комбо Фибоначчи, звёзды забега, маркеры клика и Призовая Комета
+let comboStreak = 0;
+let comboExpireAt = 0;
+let comboMult = 1;
+let runStarsClaimed = 0;
+let moveClickMarkers = [];
+let nextCometAt = 0;
+let nextWaveAt = 0;
+let waveSpawnLeft = 0;
+let lastWaveTick = 0;
+const COMBO_TIERS = [
+  { kills: 55, mult: 13 },
+  { kills: 34, mult: 8 },
+  { kills: 21, mult: 5 },
+  { kills: 13, mult: 3 },
+  { kills: 5, mult: 2 }
+];
+const RUN_STAR_MILESTONES = [
+  { score: 144, bonus: 13 },
+  { score: 377, bonus: 21 },
+  { score: 610, bonus: 34 }
+];
 let bgOffsetX = 0;
 let bgOffsetY = 0;
 let bgVelX = 0;
@@ -521,7 +547,7 @@ let particles = [];
 let floatingTexts = [];
 
 let activeBoss = null;
-let nextBossScore = 180;
+let nextBossScore = 377; // Первый босс теперь появляется гораздо позже (число Фибоначчи)
 let bossCounter = 0;
 
 let lastSpawnTime = 0;
@@ -638,6 +664,16 @@ function drawEnemySprite(c, enemy, now) {
   }
 
   const s = enemy.size;
+  if (enemy.type === "comet") {
+    // Перламутровая призовая звезда с мягким сиянием
+    c.save();
+    c.shadowColor = "#f472b6";
+    c.shadowBlur = 22;
+    drawPuffyPearlStar(c, 0, 0, s, now);
+    c.restore();
+    return;
+  }
+
   if (enemy.isBoss) {
     if (enemy.bossType === "overlord") {
       c.fillStyle = "#7f1d1d";
@@ -953,13 +989,116 @@ function resumeGame() {
   player.targetX = player.x;
   player.targetY = player.y;
   isPaused = false;
+  closeDevPanel();
   pauseOverlay.classList.add("hidden");
 }
 
 function quitToMenu() {
   isPaused = false;
+  closeDevPanel();
   pauseOverlay.classList.add("hidden");
   goHome();
+}
+
+// ============================================================================
+// РЕЖИМ РАЗРАБОТЧИКА (временно): любой скин корабля + любые улучшения из паузы
+// ============================================================================
+function openDevPanel() {
+  renderDevPanel();
+  const ov = document.getElementById("devOverlay");
+  if (ov) ov.classList.remove("hidden");
+}
+
+function closeDevPanel() {
+  const ov = document.getElementById("devOverlay");
+  if (ov) ov.classList.add("hidden");
+}
+
+function devSelectShip(id) {
+  // Применяем статы и стартовое оружие корабля, не трогая сохранённый выбор в сейве
+  const prevSaved = saveData.selectedShip;
+  saveData.selectedShip = id;
+  applySelectedShipStats();
+  saveData.selectedShip = prevSaved;
+  renderDevPanel();
+  renderPauseCyberCard();
+}
+
+function devRemoveUpgrade(item) {
+  const lvl = getUpgradeCurrentLevel(item.id);
+  if (lvl <= 0) return;
+
+  if (item.kind === "weapon") {
+    delete player.weapons[item.id];
+    delete weaponTimers[item.id];
+  } else {
+    delete player.buffs[item.id];
+    // Аккуратно откатываем статы, накопленные этой пассивкой
+    if (item.id === "buff_damage") {
+      player.dmgMult = Math.max(1.0, player.dmgMult - 0.18 * lvl);
+    } else if (item.id === "buff_haste") {
+      player.hasteMult = Math.max(1.0, player.hasteMult - 0.14 * lvl);
+    } else if (item.id === "buff_hp") {
+      player.maxHp = Math.max(10, player.maxHp - 25 * lvl);
+      player.hp = Math.min(player.hp, player.maxHp);
+    } else if (item.id === "buff_speed") {
+      player.speed /= Math.pow(1.15, lvl);
+    } else if (item.id === "buff_defense") {
+      player.armor = Math.max(0, player.armor - 0.05 * lvl);
+      player.magnetMult = Math.max(1.0, player.magnetMult - 0.35 * lvl);
+    } else if (item.id === "buff_crit") {
+      player.critChance = Math.max(0, (player.critChance || 0) - 0.12 * lvl);
+    } else if (item.id === "buff_regen") {
+      player.regenAmount = Math.max(0, (player.regenAmount || 0) - (2.0 + 1.5 * (lvl - 1)));
+    } else if (item.id === "buff_greed") {
+      player.xpMult = Math.max(1.0, (player.xpMult || 1.0) - 0.22 * lvl);
+      player.coinBonus = Math.max(0, (player.coinBonus || 0) - 0.18 * lvl);
+    }
+  }
+}
+
+function devToggleUpgrade(id) {
+  const item = UPGRADE_CATALOG.find(u => u.id === id);
+  if (!item) return;
+  if (getUpgradeCurrentLevel(item.id) > 0) {
+    devRemoveUpgrade(item);
+  } else {
+    applyUpgradeItem(item, 1);
+  }
+  renderDevPanel();
+  renderPauseCyberCard();
+}
+
+function renderDevPanel() {
+  const shipList = document.getElementById("devShipList");
+  if (shipList) {
+    shipList.innerHTML = "";
+    for (const ship of SHIPS) {
+      const b = document.createElement("button");
+      b.className = "dev-ship-btn" + (player.shipId === ship.id ? " active" : "");
+      b.textContent = ship.name;
+      b.addEventListener("click", () => devSelectShip(ship.id));
+      shipList.appendChild(b);
+    }
+  }
+
+  const grid = document.getElementById("devUpgradeGrid");
+  if (grid) {
+    grid.innerHTML = "";
+    for (const item of UPGRADE_CATALOG) {
+      const lvl = getUpgradeCurrentLevel(item.id);
+      const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
+      const b = document.createElement("button");
+      b.className = "dev-chip" + (lvl > 0 ? " owned" : "");
+      b.style.borderColor = item.color;
+      b.innerHTML = `<span class="dev-chip-attr" style="color:${attrInfo.color}">${attrInfo.icon}</span>` +
+        `<span class="dev-chip-icon" style="color:${item.color}">${item.icon}</span>` +
+        `<span class="dev-chip-name">${item.name}</span>` +
+        `<span class="dev-chip-lvl">${lvl > 0 ? `Lv.${lvl} ✕` : "Lv.0"}</span>`;
+      b.addEventListener("click", () => devToggleUpgrade(item.id));
+      grid.appendChild(b);
+    }
+  }
 }
 
 // ============================================================================
@@ -969,7 +1108,8 @@ let recentKillTimestamps = [];
 let pendingSplashStrike = false;
 
 function calcXpForNextLevel(lvl) {
-  return Math.round(12 + (lvl - 1) * 9 + Math.pow(lvl - 1, 1.38) * 3.5);
+  // Матрица уровней через числа 9, 7 и Золотое сечение (PHI = 1.618)
+  return Math.round(9 + (lvl - 1) * 7 + Math.pow(lvl - 1, PHI) * PHI);
 }
 
 function getUpgradeCurrentLevel(id) {
@@ -977,12 +1117,13 @@ function getUpgradeCurrentLevel(id) {
 }
 
 function getSlotSpinCost() {
-  return 15 + sessionSlotSpins * 15 + sessionSlotSpins * sessionSlotSpins * 4;
+  // Прогрессия через число Фибоначчи 13 и триаду 3
+  return 13 + sessionSlotSpins * 13 + sessionSlotSpins * sessionSlotSpins * 3;
 }
 
 function addPlayerXp(amount, allowModalOpen = true) {
   if (gameOver) return;
-  playerXp += amount * (player.xpMult || 1.0);
+  playerXp += amount * 1.25 * (player.xpMult || 1.0);
   while (playerXp >= xpToNext) {
     playerXp -= xpToNext;
     playerLevel++;
@@ -1004,13 +1145,13 @@ function maybeTriggerKillSlot(isBoss = false) {
 
   let chance = 0;
   if (isBoss) {
-    chance = 0.22;
+    chance = 0.24;
   } else if (streak >= 5) {
-    chance = 0.045;
+    chance = 0.065;
   } else if (streak >= 3) {
-    chance = 0.014;
+    chance = 0.034;
   } else {
-    chance = 0.0018; // Очень редко при одиночных убийствах
+    chance = 0.022; // Очень редко при одиночных убийствах
   }
 
   if (Math.random() < chance) {
@@ -1042,20 +1183,20 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
   };
 
   const roll = Math.random();
-  let ultraChance = 0.14;
+  let ultraChance = 0.16;
   let pairChance = 0.52;
   if (isPaidReroll) {
-    ultraChance = 0.22;
+    ultraChance = 0.24;
     pairChance = 0.56;
   } else if (trigger === "kill") {
-    ultraChance = 0.12;
+    ultraChance = 0.14;
     pairChance = 0.46;
   }
 
   // Генерируем 3 цифры (1..9) для левых верхних кружков
   const dRoll = Math.random();
   let digits;
-  if (dRoll < 0.14) {
+  if (dRoll < 0.16) {
     const d = 1 + Math.floor(Math.random() * 9);
     digits = [d, d, d];
   } else if (dRoll < 0.48) {
@@ -1169,9 +1310,9 @@ function startSlotSpin(isPaidReroll = false) {
   const rolled = rollSlotReelsOutcome(slotState.trigger, isPaidReroll);
   const isCalmLvlUp = slotState.trigger === "levelup";
 
-  const t1 = 1150 + Math.floor(Math.random() * 550);
-  const t2 = t1 + 550 + Math.floor(Math.random() * 650);
-  const t3 = Math.max(2250, t2 + 650 + Math.floor(Math.random() * 850));
+  const t1 = Math.floor((1150 + Math.floor(Math.random() * 550)) / TEMPO);
+  const t2 = t1 + Math.floor((550 + Math.floor(Math.random() * 650)) / TEMPO);
+  const t3 = Math.max(Math.floor(2250 / TEMPO), t2 + Math.floor((650 + Math.floor(Math.random() * 850)) / TEMPO));
 
   const centerLast = Math.random() < 0.55;
   const stopTimes = centerLast
@@ -1395,7 +1536,7 @@ function updateSlotMachine(now) {
       } else {
         allStopped = false;
         const timeLeft = slotState.stopTimes[i] - now;
-        const stepMs = timeLeft < 450 ? 115 : timeLeft < 950 ? 80 : 52;
+        const stepMs = timeLeft < 680 ? 170 : timeLeft < 1430 ? 120 : 80;
         if (Math.floor(now / stepMs) !== Math.floor((now - 16) / stepMs)) {
           const rnd = UPGRADE_CATALOG[Math.floor(Math.random() * UPGRADE_CATALOG.length)];
           const rndDigit = 1 + Math.floor(Math.random() * 9);
@@ -1545,6 +1686,25 @@ function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
   spawnParticles(enemy.x, enemy.y, hitColor, 3);
 }
 
+function getComboMult() {
+  for (const t of COMBO_TIERS) {
+    if (comboStreak >= t.kills) return t.mult;
+  }
+  return 1;
+}
+
+function checkRunStarMilestones() {
+  if (runStarsClaimed >= RUN_STAR_MILESTONES.length) return;
+  const st = RUN_STAR_MILESTONES[runStarsClaimed];
+  if (score < st.score) return;
+  runStarsClaimed++;
+  runCoins += st.bonus;
+  saveData.coins += st.bonus;
+  addFloatingText(player.x, player.y - 70, `★ +${st.bonus}`, "#f472b6");
+  spawnParticles(player.x, player.y - 30, "#fde047", 10);
+  spawnParticles(player.x, player.y - 30, "#f472b6", 10);
+}
+
 function checkAndHandleDeadEnemies() {
   for (let i = enemies.length - 1; i >= 0; i--) {
     const enemy = enemies[i];
@@ -1552,12 +1712,17 @@ function checkAndHandleDeadEnemies() {
       const wasBoss = Boolean(enemy.isBoss);
       spawnParticles(enemy.x, enemy.y, wasBoss ? "#f43f5e" : "#fb923c", wasBoss ? 36 : 12);
       spawnEnemyDrops(enemy);
-      score += enemy.scoreValue || 1;
+      score += Math.round((enemy.scoreValue || 1) * comboMult);
+      if (!wasBoss) {
+        comboStreak++;
+        comboExpireAt = performance.now() + 3200;
+        comboMult = getComboMult();
+      }
       const xpGain = wasBoss ? 14 : (enemy.xpValue !== undefined ? enemy.xpValue : (enemy.scoreValue || 1));
 
       if (wasBoss) {
         activeBoss = null;
-        nextBossScore = score + (bossCounter === 1 ? 240 : 300);
+        nextBossScore = score + (bossCounter === 1 ? 233 : 377); // Шаги Фибоначчи: 233 и 377
         addFloatingText(enemy.x, enemy.y, "БОСС ПОВЕРЖЕН!", "#fde047");
       }
       enemies.splice(i, 1);
@@ -1570,7 +1735,7 @@ function checkAndHandleDeadEnemies() {
 function updatePlayerWeapons(now) {
   const nearest = findNearestEnemy();
   const isOverdrive = now < player.overdriveUntil;
-  const totalHaste = player.hasteMult * (isOverdrive ? 1.6 : 1.0);
+  const totalHaste = player.hasteMult * TEMPO * (isOverdrive ? 1.6 : 1.0);
   const baseDmg = player.damage * player.dmgMult;
 
   // 1. АВТО-БЛАСТЕР (blaster)
@@ -1894,8 +2059,8 @@ function updatePlayerWeapons(now) {
         boomerangs.push({
           x: player.x,
           y: player.y,
-          vx: Math.cos(a) * 6.2,
-          vy: Math.sin(a) * 6.2,
+          vx: Math.cos(a) * 6.2 * ENEMY_SPEED_MULT,
+          vy: Math.sin(a) * 6.2 * ENEMY_SPEED_MULT,
           returning: false,
           distTraveled: 0,
           maxDist: 340 + lvl * 28,
@@ -1984,8 +2149,8 @@ function updatePlayerWeapons(now) {
       ricochets.push({
         x: player.x,
         y: player.y,
-        vx: Math.cos(a) * 5.8,
-        vy: Math.sin(a) * 5.8,
+        vx: Math.cos(a) * 5.8 * ENEMY_SPEED_MULT,
+        vy: Math.sin(a) * 5.8 * ENEMY_SPEED_MULT,
         size: 10,
         bouncesLeft: 2 + lvl,
         damage: baseDmg * (1.2 + (lvl - 1) * 0.26),
@@ -2017,9 +2182,11 @@ function getSpawnEdgePoint(margin = 30) {
 }
 
 function spawnEnemy() {
-  // Обычно одиночный враг, иногда пара (~28%) или тройка (~12%) — каждый со своей стороны экрана
+  // На старте почти всегда одиночные враги; шанс пар и троек растёт с уровнем героя
   const roll = Math.random();
-  const count = roll < 0.12 ? 3 : roll < 0.40 ? 2 : 1;
+  const tripleChance = Math.min(0.12, playerLevel * 0.02);
+  const pairChance = Math.min(0.40, 0.15 + playerLevel * 0.03);
+  const count = roll < tripleChance ? 3 : roll < pairChance ? 2 : 1;
   for (let k = 0; k < count; k++) {
     spawnSingleEnemy();
   }
@@ -2027,18 +2194,20 @@ function spawnEnemy() {
 
 function spawnSingleEnemy() {
   const pos = getSpawnEdgePoint(35);
-  const difficultyMult = 1 + (score / 130) + Math.pow(score / 360, 1.35);
-  const speedScale = Math.min(1.45, 1 + score / 2000);
+  // Рост сложности по циклам 108, 360 (зодиакальный круг) и Золотому сечению PHI
+  const difficultyMult = 1 + (score / 130) + Math.pow(score / 420, PHI * 0.85);
+  const speedScale = Math.min(1.44, 1 + score / 2160);
 
+  // Пороги вступления новых типов врагов по числам Фибоначчи: 34 -> 89 -> 144 -> 233
   const roll = Math.random();
   let type = "basic";
-  if (score >= 260 && roll < 0.14) {
+  if (score >= 233 && roll < 0.14) {
     type = "kamikaze";
-  } else if (score >= 150 && roll < 0.30) {
+  } else if (score >= 144 && roll < 0.30) {
     type = "shooter";
-  } else if (score >= 80 && roll < 0.50) {
+  } else if (score >= 89 && roll < 0.40) { // Больших красных танков — в 2 раза меньше
     type = "tank";
-  } else if (score >= 30 && roll < 0.74) {
+  } else if (score >= 34 && roll < 0.74) {
     type = "fast";
   }
 
@@ -2060,7 +2229,7 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 22,
-      speed: (0.95 + Math.random() * 0.22) * speedScale,
+      speed: (0.95 + Math.random() * 0.22) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: 12,
@@ -2073,7 +2242,7 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 44,
-      speed: (0.36 + Math.random() * 0.1) * speedScale,
+      speed: (0.36 + Math.random() * 0.1) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: 26,
@@ -2086,7 +2255,7 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 32,
-      speed: (0.5 + Math.random() * 0.12) * speedScale,
+      speed: (0.5 + Math.random() * 0.12) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: 15,
@@ -2100,7 +2269,7 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 28,
-      speed: 0.65 * speedScale,
+      speed: 0.65 * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: 25,
@@ -2114,7 +2283,7 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 30,
-      speed: (0.55 + Math.random() * 0.22) * speedScale,
+      speed: (0.55 + Math.random() * 0.22) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: 15,
@@ -2129,11 +2298,11 @@ function spawnSingleEnemy() {
 function spawnBoss() {
   bossCounter++;
   const isSecondBoss = bossCounter % 2 === 0;
-  const tierMult = Math.pow(1.7, Math.floor((bossCounter - 1) / 2));
+  const tierMult = Math.pow(PHI, Math.floor((bossCounter - 1) / 2)); // Усиление боссов строго по Золотому сечению PHI
   const pos = { x: GAME_WIDTH / 2, y: -90 };
 
   if (!isSecondBoss) {
-    const maxHp = Math.round(120 * tierMult);
+    const maxHp = Math.round(108 * tierMult); // База HP 108
     activeBoss = {
       x: pos.x,
       y: pos.y,
@@ -2142,18 +2311,18 @@ function spawnBoss() {
       bossType: "overlord",
       title: bossCounter > 2 ? `OVERLORD MK-${bossCounter}` : "БОСС: OVERLORD",
       size: 76,
-      speed: 0.5,
+      speed: 0.5 * ENEMY_SPEED_MULT,
       health: maxHp,
       maxHealth: maxHp,
-      damage: 30,
-      scoreValue: 20,
-      coinReward: 20,
+      damage: 27,
+      scoreValue: 21,
+      coinReward: 21,
       lastActionTime: performance.now(),
       actionCooldown: 3200,
       actionIndex: 0
     };
   } else {
-    const maxHp = Math.round(240 * tierMult);
+    const maxHp = Math.round(216 * tierMult); // База HP 216 (2 * 108)
     activeBoss = {
       x: pos.x,
       y: pos.y,
@@ -2162,12 +2331,12 @@ function spawnBoss() {
       bossType: "destroyer",
       title: bossCounter > 2 ? `DESTROYER MK-${bossCounter}` : "БОСС: DESTROYER",
       size: 86,
-      speed: 0.55,
+      speed: 0.55 * ENEMY_SPEED_MULT,
       health: maxHp,
       maxHealth: maxHp,
-      damage: 35,
-      scoreValue: 35,
-      coinReward: 40,
+      damage: 36,
+      scoreValue: 34,
+      coinReward: 34,
       lastActionTime: performance.now(),
       actionCooldown: 2900,
       actionIndex: 0,
@@ -2198,8 +2367,8 @@ function updateBossBehavior(boss, now) {
           enemyBullets.push({
             x: boss.x,
             y: boss.y,
-            vx: Math.cos(a) * 3.0,
-            vy: Math.sin(a) * 3.0,
+            vx: Math.cos(a) * 3.0 * ENEMY_SPEED_MULT,
+            vy: Math.sin(a) * 3.0 * ENEMY_SPEED_MULT,
             size: 8,
             damage: 14
           });
@@ -2214,7 +2383,7 @@ function updateBossBehavior(boss, now) {
             type: "fast",
             isBoss: false,
             size: 22,
-            speed: 1.15,
+            speed: 1.15 * ENEMY_SPEED_MULT,
             health: minionHp,
             maxHealth: minionHp,
             damage: 12,
@@ -2236,7 +2405,7 @@ function updateBossBehavior(boss, now) {
       boss.warnUntil = 0;
     }
     if (boss.dashUntil && now < boss.dashUntil) {
-      boss.x = Math.max(boss.size, Math.min(GAME_WIDTH - boss.size, boss.x + boss.dashVx));
+      boss.x = Math.max(boss.size, Math.min(GAME_WIDTH - boss.size, boss.x + boss.dashVx * TEMPO));
       boss.y = Math.max(boss.size, Math.min(GAME_HEIGHT - boss.size, boss.y + boss.dashVy));
       return;
     }
@@ -2256,8 +2425,8 @@ function updateBossBehavior(boss, now) {
           enemyBullets.push({
             x: boss.x,
             y: boss.y,
-            vx: Math.cos(a) * 3.6,
-            vy: Math.sin(a) * 3.6,
+            vx: Math.cos(a) * 3.6 * ENEMY_SPEED_MULT,
+            vy: Math.sin(a) * 3.6 * ENEMY_SPEED_MULT,
             size: 9,
             damage: 16
           });
@@ -2288,6 +2457,26 @@ function updateBossBehavior(boss, now) {
 }
 
 function spawnEnemyDrops(enemy) {
+  if (enemy.type === "comet") {
+    // Призовая Комета взрывается веером из 8-13 перламутровых звёзд-амброзии
+    const n = 8 + getRandomInt(0, 5);
+    for (let k = 0; k < n; k++) {
+      const a = (Math.PI * 2 * k) / n + Math.random() * 0.5;
+      const dist = 24 + Math.random() * 65;
+      drops.push({
+        x: enemy.x + Math.cos(a) * dist,
+        y: enemy.y + Math.sin(a) * dist,
+        kind: "coin",
+        value: 1,
+        size: 15,
+        life: 900
+      });
+    }
+    drops.push({ x: enemy.x, y: enemy.y, kind: "shield", size: 22, life: 720 });
+    addFloatingText(enemy.x, enemy.y - 20, "АМБРОЗИЯ!", "#f472b6");
+    return;
+  }
+
   if (enemy.isBoss) {
     const coinsPerDrop = 5;
     const dropsCount = Math.floor(enemy.coinReward / coinsPerDrop);
@@ -2308,7 +2497,7 @@ function spawnEnemyDrops(enemy) {
     return;
   }
 
-  if (Math.random() < Math.min(0.95, (enemy.coinChance || 0.45) + (player.coinBonus || 0))) {
+  if (Math.random() < Math.min(0.95, (enemy.coinChance || 0.45) + (player.coinBonus || 0) + (comboMult - 1) * 0.02)) {
     drops.push({
       x: enemy.x,
       y: enemy.y,
@@ -2341,8 +2530,10 @@ function damagePlayer(rawAmount, now) {
     return;
   }
 
-  const finalDamage = Math.max(1, Math.round(rawAmount * (1 - player.armor)));
+  const finalDamage = Math.max(1, Math.round(rawAmount * 0.85 * (1 - player.armor)));
   player.hp = Math.max(0, player.hp - finalDamage);
+  comboStreak = 0;
+  comboMult = 1;
   player.invulnUntil = now + 650;
   spawnParticles(player.x, player.y, "#f87171", 12);
   addFloatingText(player.x, player.y - 40, `-${finalDamage} HP`, "#f87171");
@@ -2359,8 +2550,8 @@ function updateBulletsAndProjectiles(now) {
   // Обычные пули, кормовые лучи, сверхновая, дробовик
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
-    b.x += Math.cos(b.angle) * b.speed;
-    b.y += Math.sin(b.angle) * b.speed;
+    b.x += Math.cos(b.angle) * b.speed * TEMPO;
+    b.y += Math.sin(b.angle) * b.speed * TEMPO;
     if (b.maxLife !== undefined) {
       b.maxLife--;
       if (b.maxLife <= 0) {
@@ -2387,8 +2578,8 @@ function updateBulletsAndProjectiles(now) {
       const diff = normalizeAngleDiff(desired - m.angle);
       m.angle += Math.max(-m.turnRate, Math.min(m.turnRate, diff));
     }
-    m.x += Math.cos(m.angle) * m.speed;
-    m.y += Math.sin(m.angle) * m.speed;
+    m.x += Math.cos(m.angle) * m.speed * TEMPO;
+    m.y += Math.sin(m.angle) * m.speed * TEMPO;
 
     let exploded = false;
     for (let j = 0; j < enemies.length; j++) {
@@ -2460,15 +2651,15 @@ function updateBulletsAndProjectiles(now) {
   for (let i = boomerangs.length - 1; i >= 0; i--) {
     const bm = boomerangs[i];
     bm.life--;
-    bm.spin += 0.22;
+    bm.spin += 0.22 * TEMPO;
     if (bm.life <= 0) {
       boomerangs.splice(i, 1);
       continue;
     }
     if (!bm.returning) {
-      bm.x += bm.vx;
-      bm.y += bm.vy;
-      bm.distTraveled += Math.hypot(bm.vx, bm.vy);
+      bm.x += bm.vx * TEMPO;
+      bm.y += bm.vy * TEMPO;
+      bm.distTraveled += Math.hypot(bm.vx, bm.vy) * TEMPO;
       if (bm.distTraveled >= bm.maxDist) bm.returning = true;
     } else {
       const dx = player.x - bm.x;
@@ -2478,8 +2669,8 @@ function updateBulletsAndProjectiles(now) {
         boomerangs.splice(i, 1);
         continue;
       }
-      bm.x += (dx / d) * 6.8;
-      bm.y += (dy / d) * 6.8;
+      bm.x += (dx / d) * 6.8 * TEMPO;
+      bm.y += (dy / d) * 6.8 * TEMPO;
     }
     if (bm.life % 7 === 0) {
       for (let j = 0; j < enemies.length; j++) {
@@ -2551,8 +2742,8 @@ function updateBulletsAndProjectiles(now) {
       ricochets.splice(i, 1);
       continue;
     }
-    rc.x += rc.vx;
-    rc.y += rc.vy;
+    rc.x += rc.vx * TEMPO;
+    rc.y += rc.vy * TEMPO;
     for (let j = 0; j < enemies.length; j++) {
       const e = enemies[j];
       if (e === rc.lastHitEnemy) continue;
@@ -2582,8 +2773,8 @@ function updateBulletsAndProjectiles(now) {
   // Вражеские пули
   for (let i = enemyBullets.length - 1; i >= 0; i--) {
     const eb = enemyBullets[i];
-    eb.x += eb.vx;
-    eb.y += eb.vy;
+    eb.x += eb.vx * TEMPO;
+    eb.y += eb.vy * TEMPO;
     if (eb.x < -40 || eb.x > GAME_WIDTH + 40 || eb.y < -40 || eb.y > GAME_HEIGHT + 40) {
       enemyBullets.splice(i, 1);
       continue;
@@ -2616,8 +2807,33 @@ function steerEnemyWithLead(enemy, distance, spd, turnRate = 0.05) {
   }
 
   const slowMult = enemy.slowUntil && performance.now() < enemy.slowUntil ? 0.5 : 1.0;
-  enemy.x += Math.cos(enemy.moveAngle) * spd * slowMult;
-  enemy.y += Math.sin(enemy.moveAngle) * spd * slowMult;
+  enemy.x += Math.cos(enemy.moveAngle) * spd * slowMult * TEMPO;
+  enemy.y += Math.sin(enemy.moveAngle) * spd * slowMult * TEMPO;
+}
+
+function spawnPrizeComet(now) {
+  const fromLeft = Math.random() < 0.5;
+  enemies.push({
+    x: fromLeft ? -70 : GAME_WIDTH + 70,
+    y: 160 + Math.random() * (GAME_HEIGHT * 0.4),
+    type: "comet",
+    isBoss: false,
+    noContact: true,
+    vx: (fromLeft ? 1 : -1) * (1.5 + Math.random() * 0.4),
+    vy: (Math.random() < 0.5 ? 1 : -1) * (0.3 + Math.random() * 0.3),
+    size: 30,
+    speed: 0,
+    health: 6,
+    maxHealth: 6,
+    damage: 0,
+    scoreValue: 0,
+    xpValue: 9,
+    cometUntil: now + 11000,
+    lastShot: now,
+    moveAngle: 0,
+    turnRate: 0
+  });
+  addFloatingText(fromLeft ? 150 : GAME_WIDTH - 150, 300, "★ АМБРОЗИЯ ★", "#f472b6");
 }
 
 function updateEnemies(now) {
@@ -2653,7 +2869,18 @@ function updateEnemies(now) {
     let dy = player.y - enemy.y;
     let distance = Math.hypot(dx, dy);
 
-    if (enemy.isBoss) {
+    if (enemy.type === "comet") {
+      // Призовая Комета летит по прямой и уходит за экран, не нанося урона
+      enemy.x += enemy.vx;
+      enemy.y += enemy.vy;
+      if (Math.random() < 0.3) {
+        spawnParticles(enemy.x - enemy.vx * 10, enemy.y - enemy.vy * 10, Math.random() < 0.5 ? "#f472b6" : "#67e8f9", 1);
+      }
+      if (now > enemy.cometUntil || enemy.x < -160 || enemy.x > GAME_WIDTH + 160 || enemy.y < -160 || enemy.y > GAME_HEIGHT + 160) {
+        enemies.splice(i, 1);
+        continue;
+      }
+    } else if (enemy.isBoss) {
       updateBossBehavior(enemy, now);
       if (!enemy.warnUntil && (!enemy.dashUntil || now >= enemy.dashUntil) && distance > 1) {
         steerEnemyWithLead(enemy, distance, enemy.speed, 0.032);
@@ -2663,8 +2890,8 @@ function updateEnemies(now) {
         steerEnemyWithLead(enemy, distance, enemy.speed, enemy.turnRate || 0.05);
       } else if (distance < 240 && distance > 1) {
         enemy.moveAngle = Math.atan2(-dy, -dx);
-        enemy.x += Math.cos(enemy.moveAngle) * (enemy.speed * 0.6);
-        enemy.y += Math.sin(enemy.moveAngle) * (enemy.speed * 0.6);
+        enemy.x += Math.cos(enemy.moveAngle) * (enemy.speed * 0.6) * TEMPO;
+        enemy.y += Math.sin(enemy.moveAngle) * (enemy.speed * 0.6) * TEMPO;
       }
       if (now - enemy.lastShot >= enemy.shootInterval) {
         enemy.lastShot = now;
@@ -2675,7 +2902,7 @@ function updateEnemies(now) {
           x: enemy.x,
           y: enemy.y,
           vx: Math.cos(a) * 3.0,
-          vy: Math.sin(a) * 3.0,
+          vy: Math.sin(a) * 3.0 * ENEMY_SPEED_MULT,
           size: 7,
           damage: 12
         });
@@ -2690,7 +2917,7 @@ function updateEnemies(now) {
 
     // Проверка столкновения с игроком
     distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
-    if (distance < player.size * 0.85 + enemy.size * 0.85) {
+    if (!enemy.noContact && distance < player.size * 0.85 + enemy.size * 0.85) {
       damagePlayer(enemy.damage, now);
       if (enemy.type === "kamikaze") {
         spawnParticles(enemy.x, enemy.y, "#fb923c", 16);
@@ -2731,7 +2958,7 @@ function updateDrops(now) {
     const dist = Math.hypot(dx, dy);
 
     if (dist < magnetRadius && dist > 1) {
-      const pull = d.kind === "coin" ? 4.8 : 3.8;
+      const pull = (d.kind === "coin" ? 4.8 : 3.8) * TEMPO;
       d.x += (dx / dist) * pull;
       d.y += (dy / dist) * pull;
     }
@@ -2758,10 +2985,22 @@ function updateDrops(now) {
 }
 
 function updateEffects() {
+  for (let i = moveClickMarkers.length - 1; i >= 0; i--) {
+    const m = moveClickMarkers[i];
+    if (m.life > 0) {
+      m.life--;
+    } else {
+      m.stay--;
+    }
+    // Бледный кружок живёт, пока корабль не прилетит в точку клика (запасной лимит ~4 сек)
+    const arrived = Math.hypot(player.x - m.x, player.y - m.y) < 50;
+    if (arrived || m.stay <= 0) moveClickMarkers.splice(i, 1);
+  }
+
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
+    p.x += p.vx * TEMPO;
+    p.y += p.vy * TEMPO;
     p.vx *= 0.94;
     p.vy *= 0.94;
     p.life--;
@@ -2775,7 +3014,7 @@ function updateEffects() {
 
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
-    ft.y -= 0.65;
+    ft.y -= 0.65 * TEMPO;
     ft.life--;
     if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
@@ -2891,7 +3130,49 @@ function drawZonesAndMines(now) {
   }
 }
 
+// Пухлая скруглённая 5-лучевая звезда (перламутровая «амброзия»)
+function tracePuffyStar(c, r) {
+  const pts = [];
+  for (let k = 0; k < 10; k++) {
+    const rad = k % 2 === 0 ? r : r * 0.55;
+    const a = -Math.PI / 2 + (Math.PI * k) / 5;
+    pts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+  }
+  c.beginPath();
+  c.moveTo((pts[9].x + pts[0].x) / 2, (pts[9].y + pts[0].y) / 2);
+  for (let k = 0; k < 10; k++) {
+    const p = pts[k];
+    const n = pts[(k + 1) % 10];
+    c.quadraticCurveTo(p.x, p.y, (p.x + n.x) / 2, (p.y + n.y) / 2);
+  }
+  c.closePath();
+}
+
+function drawPuffyPearlStar(c, x, y, radius, now, outlineColor) {
+  const t = (now || 0) / 1200;
+  c.save();
+  c.translate(x, y);
+  c.rotate(Math.sin(t) * 0.14);
+  const grad = c.createLinearGradient(-radius, -radius, radius, radius);
+  grad.addColorStop(0, "#67e8f9");
+  grad.addColorStop(0.5, "#f472b6");
+  grad.addColorStop(1, "#fde047");
+  c.fillStyle = grad;
+  c.strokeStyle = outlineColor || "rgba(255, 255, 255, 0.9)";
+  c.lineWidth = Math.max(1.5, radius * 0.08);
+  tracePuffyStar(c, radius);
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = "rgba(255, 255, 255, 0.85)";
+  c.beginPath();
+  c.ellipse(-radius * 0.26, -radius * 0.3, radius * 0.2, radius * 0.11, -0.5, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
 function drawDrops() {
+  const now = performance.now();
   for (const d of drops) {
     ctx.save();
     ctx.translate(d.x, d.y);
@@ -2903,19 +3184,10 @@ function drawDrops() {
       if (hasSprite("coin")) {
         ctx.drawImage(LOADED_IMAGES.coin, -d.size, -d.size, d.size * 2, d.size * 2);
       } else {
-        ctx.fillStyle = "#fbbf24";
-        ctx.strokeStyle = "#fef08a";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, d.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#92400e";
-        ctx.font = "bold 18px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("$", 0, 1);
+        ctx.shadowColor = "#fde047";
+        ctx.shadowBlur = 10;
+        drawPuffyPearlStar(ctx, 0, 0, d.size * 1.15, now, "#fde047");
+        ctx.shadowBlur = 0;
       }
     } else if (d.kind === "heal") {
       if (hasSprite("drop_heal")) {
@@ -3328,6 +3600,68 @@ function drawParticlesAndTexts() {
   }
 }
 
+// Маркер цели перемещения в стиле Dota 2: вспышка шевронов + бледный мигающий кружок до прибытия корабля
+function drawMoveClickMarkers(now) {
+  for (const m of moveClickMarkers) {
+    ctx.save();
+
+    if (m.life > 0) {
+      const p = 1 - m.life / m.maxLife;
+      ctx.globalAlpha = Math.max(0, m.life / m.maxLife);
+      ctx.fillStyle = "#34d399";
+      ctx.strokeStyle = "#a7f3d0";
+      ctx.lineWidth = 3;
+
+      const dist = 30 - p * 16;
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (Math.PI / 2) * k;
+        const cx = m.x + Math.cos(a) * dist;
+        const cy = m.y + Math.sin(a) * dist;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a + Math.PI);
+        ctx.beginPath();
+        ctx.moveTo(9, 0);
+        ctx.lineTo(-5, -7);
+        ctx.lineTo(-5, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 4 + p * 4, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // Мигающий курсор из зелёных стрелочек, пока корабль летит к точке
+      const blink = 0.3 + 0.26 * Math.sin((now || 0) * 0.007);
+      ctx.globalAlpha = Math.max(0.12, blink);
+      ctx.fillStyle = "#34d399";
+      ctx.strokeStyle = "#a7f3d0";
+      ctx.lineWidth = 2;
+
+      const dist = 20 + 5 * Math.sin((now || 0) * 0.009);
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + (Math.PI / 2) * k;
+        const cx = m.x + Math.cos(a) * dist;
+        const cy = m.y + Math.sin(a) * dist;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a + Math.PI);
+        ctx.beginPath();
+        ctx.moveTo(9, 0);
+        ctx.lineTo(-5, -7);
+        ctx.lineTo(-5, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
 function drawHUD(now) {
   ctx.save();
 
@@ -3354,12 +3688,45 @@ function drawHUD(now) {
   ctx.textBaseline = "middle";
   ctx.fillText(`LVL ${playerLevel} (${Math.floor(playerXp)}/${xpToNext} XP)`, hpBarX + hpBarW / 2, xpBarY + xpBarH / 2 + 1);
 
+  // 1.5. Тонкая шкала 3 звёзд забега (144 / 377 / 610 очков) справа от XP-бара
+  const starBarX = hpBarX + hpBarW + 36;
+  const starBarW = 290;
+  const starBarY = xpBarY + xpBarH / 2;
+  const maxStarScore = RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.6)";
+  ctx.fillRect(starBarX, starBarY - 3, starBarW, 6);
+  ctx.fillStyle = "#f472b6";
+  ctx.fillRect(starBarX, starBarY - 3, starBarW * Math.min(1, score / maxStarScore), 6);
+  for (let k = 0; k < RUN_STAR_MILESTONES.length; k++) {
+    const st = RUN_STAR_MILESTONES[k];
+    const sx = starBarX + (st.score / maxStarScore) * starBarW;
+    const earned = score >= st.score;
+    if (earned) {
+      drawPuffyPearlStar(ctx, sx, starBarY, 11, now);
+    } else {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, starBarY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   // 2. Счёт и общий баланс COINS
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 36px Arial";
   ctx.fillStyle = "#ffffff";
   ctx.fillText(`SCORE: ${score}`, 28, 92);
+
+  if (comboMult > 1) {
+    const comboColors = { 2: "#4ade80", 3: "#22d3ee", 5: "#c084fc", 8: "#f472b6", 13: "#fde047" };
+    ctx.font = "bold 34px Arial";
+    ctx.fillStyle = comboColors[comboMult] || "#4ade80";
+    ctx.fillText(`СЕРИЯ x${comboMult}`, 430, 92);
+  }
 
   ctx.font = "bold 30px Arial";
   ctx.fillStyle = "#ffd84d";
@@ -3483,7 +3850,8 @@ function applySelectedShipStats() {
 let sessionRevives = 0;
 
 function getReviveCost() {
-  return 50 + sessionRevives * 75 + sessionRevives * sessionRevives * 50;
+  // Мастер-число 33 -> 108 -> 255...
+  return 33 + sessionRevives * 39 + sessionRevives * sessionRevives * 36;
 }
 
 function resetBattleState() {
@@ -3503,6 +3871,15 @@ function resetBattleState() {
   runCoins = 0;
   sessionSlotSpins = 0;
   sessionRevives = 0;
+  comboStreak = 0;
+  comboExpireAt = 0;
+  comboMult = 1;
+  runStarsClaimed = 0;
+  moveClickMarkers = [];
+  nextCometAt = 0;
+  nextWaveAt = 0;
+  waveSpawnLeft = 0;
+  lastWaveTick = 0;
   recentKillTimestamps = [];
   pendingSplashStrike = false;
   bgOffsetX = 0;
@@ -3535,7 +3912,7 @@ function resetBattleState() {
   floatingTexts = [];
 
   activeBoss = null;
-  nextBossScore = 180;
+  nextBossScore = 377;
   bossCounter = 0;
   lastSpawnTime = performance.now();
 }
@@ -3550,6 +3927,7 @@ function startGame() {
   gameOverOverlay.classList.add("hidden");
   shopOverlay.classList.add("hidden");
   pauseOverlay.classList.add("hidden");
+  closeDevPanel();
   if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
   musicToggle.style.display = "flex";
 
@@ -3567,6 +3945,7 @@ function triggerGameOver() {
   musicToggle.style.display = "none";
   if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
 
+  const prevBest = saveData.highScore;
   if (score > saveData.highScore) {
     saveData.highScore = score;
   }
@@ -3577,6 +3956,25 @@ function triggerGameOver() {
   const endCoinsEl = document.getElementById("endTotalCoins");
   if (endCoinsEl) {
     endCoinsEl.textContent = `${saveData.coins} (+${runCoins})`;
+  }
+
+  // Строка «Почти дошёл!» — сколько оставалось до ближайшей цели
+  const nearEl = document.getElementById("nearMissHint");
+  if (nearEl) {
+    const targets = [];
+    if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
+      targets.push({ gap: RUN_STAR_MILESTONES[runStarsClaimed].score - score, label: `до ★ ${runStarsClaimed + 1}-й звезды` });
+    }
+    if (!activeBoss && nextBossScore > score) {
+      targets.push({ gap: nextBossScore - score, label: "до следующего БОССА" });
+    }
+    if (score < prevBest) {
+      targets.push({ gap: prevBest - score, label: "до твоего BEST" });
+    }
+    const nearest = targets.filter(t => t.gap > 0).sort((a, b) => a.gap - b.gap)[0];
+    nearEl.textContent = score >= prevBest && prevBest > 0
+      ? "Новый рекорд!"
+      : nearest ? `Ещё ${nearest.gap} оч. ${nearest.label}` : "";
   }
 
   const revBtn = document.getElementById("reviveButton");
@@ -3677,7 +4075,7 @@ function gameLoop(now = performance.now()) {
       let nextY = player.y;
       if (distTarget > 0.5) {
         const smoothStep = distTarget * player.speed;
-        const step = Math.min(smoothStep, maxStep);
+        const step = Math.min(smoothStep, maxStep) * TEMPO;
         nextX = player.x + (dxTarget / distTarget) * step;
         nextY = player.y + (dyTarget / distTarget) * step;
       }
@@ -3694,9 +4092,25 @@ function gameLoop(now = performance.now()) {
 
       updatePlayerWeapons(now);
 
-      const baseInterval = Math.max(420, 1450 - score * 0.8);
+      // Темп спавна растёт с прокачкой героя: на LVL 1 редкий ручей (~2.4 сек),
+      // чем выше уровень — тем плотнее поток врагов (до ~0.6 сек)
+      const baseInterval = Math.max(700, 2600 - playerLevel * 110);
       const effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
-      if (now - lastSpawnTime >= effectiveSpawnInterval) {
+
+      if (!nextWaveAt) nextWaveAt = now + 18000;
+      if (now >= nextWaveAt) {
+        nextWaveAt = now + 21000 + Math.random() * 13000;
+        waveSpawnLeft = 4 + Math.min(6, Math.floor(playerLevel / 3));
+        lastWaveTick = 0;
+      }
+      if (waveSpawnLeft > 0 && now - lastWaveTick >= 260) {
+        lastWaveTick = now;
+        waveSpawnLeft--;
+        spawnSingleEnemy();
+      }
+
+      const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
+      if (waveSpawnLeft === 0 && regularEnemyCount < 100 && now - lastSpawnTime >= effectiveSpawnInterval) {
         lastSpawnTime = now;
         spawnEnemy();
       }
@@ -3705,6 +4119,20 @@ function gameLoop(now = performance.now()) {
       updateEnemies(now);
       updateDrops(now);
       updateEffects();
+
+      // Каскадное комбо и шкала звёзд забега
+      if (comboStreak > 0 && now > comboExpireAt) {
+        comboStreak = 0;
+        comboMult = 1;
+      }
+      checkRunStarMilestones();
+
+      // Редкая Призовая Комета-«амброзия» раз в ~72-95 секунд
+      if (!nextCometAt) nextCometAt = now + 50000 + Math.random() * 20000;
+      if (now >= nextCometAt) {
+        nextCometAt = now + 72000 + Math.random() * 23000;
+        spawnPrizeComet(now);
+      }
     }
 
     drawZonesAndMines(now);
@@ -3713,6 +4141,7 @@ function gameLoop(now = performance.now()) {
     drawBulletsAndBeams();
     drawEnemies(now);
     drawParticlesAndTexts();
+    drawMoveClickMarkers(now);
     drawHUD(now);
   } else {
     renderShipPreview();
@@ -3736,10 +4165,17 @@ function updatePlayerPosition(clientX, clientY) {
   player.angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
 }
 
+function pushMoveClickMarker() {
+  if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
+  // Только один живой маркер — новый клик переносит целевой кружок
+  moveClickMarkers = [{ x: player.targetX, y: player.targetY, life: 18, maxLife: 18, stay: 260 }];
+}
+
 canvas.addEventListener("mousedown", event => {
   if (event.button === 0) {
     isPointerDown = true;
     updatePlayerPosition(event.clientX, event.clientY);
+    pushMoveClickMarker();
   }
 });
 
@@ -3761,6 +4197,7 @@ canvas.addEventListener("touchstart", event => {
   if (event.touches.length > 0) {
     isPointerDown = true;
     updatePlayerPosition(event.touches[0].clientX, event.touches[0].clientY);
+    pushMoveClickMarker();
   }
 }, { passive: true });
 
