@@ -4174,6 +4174,93 @@ function toggleMusic() {
   }
 }
 
+// Вся логика мира за один кадр. Вызывается фиксированными шагами ~60 раз/сек,
+// поэтому на 90/120/144-герцовых экранах скорость игры та же, что на 60 Гц.
+function stepGameWorld(now) {
+  // Плавное скольжение за свайпом + ограничение максимальной скорости при далёком клике
+  const dxTarget = player.targetX - player.x;
+  const dyTarget = player.targetY - player.y;
+  const distTarget = Math.hypot(dxTarget, dyTarget);
+  const maxStep = player.speed * 165;
+  let nextX = player.x;
+  let nextY = player.y;
+  if (distTarget > 0.5) {
+    const smoothStep = distTarget * player.speed;
+    const step = Math.min(smoothStep, maxStep) * TEMPO;
+    nextX = player.x + (dxTarget / distTarget) * step;
+    nextY = player.y + (dyTarget / distTarget) * step;
+  }
+  player.vx = nextX - player.x;
+  player.vy = nextY - player.y;
+  player.x = nextX;
+  player.y = nextY;
+
+  // Параллакс фона: скорость сдвига сглаживается, чтобы фон дрейфовал плавно
+  bgVelX += (-player.vx * 0.22 - bgVelX) * 0.06;
+  bgVelY += (-player.vy * 0.22 - bgVelY) * 0.06;
+  bgOffsetX += bgVelX;
+  bgOffsetY += bgVelY - 0.09;
+
+  updatePlayerWeapons(now);
+
+  // Темп спавна растёт с прокачкой героя: на LVL 1 редкий ручей (~2.4 сек),
+  // чем выше уровень — тем плотнее поток врагов (до ~0.6 сек)
+  const baseInterval = Math.max(700, 2600 - playerLevel * 110);
+  let effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
+
+  // Режиссёр: дышит вместе с забегом — давит при доминации, отпускает когда прижало
+  const dirMods = getDirectorMods(now);
+  if (dirMods.bored) effectiveSpawnInterval *= 0.85;
+  if (dirMods.drowning) effectiveSpawnInterval *= 1.3;
+
+  // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая волна
+  if (dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
+    lastHarderTarget = dirMods.goalTarget;
+    waveSpawnLeft = Math.max(waveSpawnLeft, 5);
+  }
+
+  if (!nextWaveAt) nextWaveAt = now + 18000;
+  if (now >= nextWaveAt) {
+    nextWaveAt = now + 21000 + Math.random() * 13000;
+    waveSpawnLeft = 4 + Math.min(6, Math.floor(playerLevel / 3));
+    lastWaveTick = 0;
+  }
+  if (waveSpawnLeft > 0 && now - lastWaveTick >= 260) {
+    lastWaveTick = now;
+    waveSpawnLeft--;
+    spawnSingleEnemy();
+  }
+
+  const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
+  if (waveSpawnLeft === 0 && regularEnemyCount < 100 && now - lastSpawnTime >= effectiveSpawnInterval) {
+    lastSpawnTime = now;
+    spawnEnemy();
+  }
+
+  updateBulletsAndProjectiles(now);
+  updateEnemies(now);
+  updateDrops(now);
+  updateEffects();
+
+  // Каскадное комбо и шкала звёзд забега
+  if (comboStreak > 0 && now > comboExpireAt) {
+    comboStreak = 0;
+    comboMult = 1;
+  }
+  checkRunStarMilestones();
+
+  // Редкая Призовая Комета-«амброзия» раз в ~72-95 секунд
+  if (!nextCometAt) nextCometAt = now + 50000 + Math.random() * 20000;
+  if (now >= nextCometAt) {
+    nextCometAt = now + 72000 + Math.random() * 23000;
+    spawnPrizeComet(now);
+  }
+}
+
+const LOGIC_STEP_MS = 1000 / 60; // Один физический шаг мира = ровно 1/60 секунды
+let lastFrameTime = 0;
+let logicAccumulator = 0;
+
 function gameLoop(now = performance.now()) {
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   drawBackground();
@@ -4183,84 +4270,21 @@ function gameLoop(now = performance.now()) {
       updateSlotMachine(now);
     }
     if (!gameOver && !isLevelUpPaused && !isPaused) {
-      // Плавное скольжение за свайпом + ограничение максимальной скорости при далёком клике
-      const dxTarget = player.targetX - player.x;
-      const dyTarget = player.targetY - player.y;
-      const distTarget = Math.hypot(dxTarget, dyTarget);
-      const maxStep = player.speed * 165;
-      let nextX = player.x;
-      let nextY = player.y;
-      if (distTarget > 0.5) {
-        const smoothStep = distTarget * player.speed;
-        const step = Math.min(smoothStep, maxStep) * TEMPO;
-        nextX = player.x + (dxTarget / distTarget) * step;
-        nextY = player.y + (dyTarget / distTarget) * step;
+      // Фиксированный шаг: накопленное реальное время «разматываем» шагами по 1/60 сек.
+      // На 120 Гц шаг выполняется через кадр, на 30 Гц — по два за кадр: темп одинаков.
+      if (!lastFrameTime) lastFrameTime = now;
+      logicAccumulator += Math.min(100, now - lastFrameTime); // потолок против «спирали»
+      lastFrameTime = now;
+      let steps = 0;
+      while (logicAccumulator >= LOGIC_STEP_MS && steps < 4) {
+        logicAccumulator -= LOGIC_STEP_MS;
+        stepGameWorld(now);
+        steps++;
       }
-      player.vx = nextX - player.x;
-      player.vy = nextY - player.y;
-      player.x = nextX;
-      player.y = nextY;
-
-      // Параллакс фона: скорость сдвига сглаживается, чтобы фон дрейфовал плавно
-      bgVelX += (-player.vx * 0.22 - bgVelX) * 0.06;
-      bgVelY += (-player.vy * 0.22 - bgVelY) * 0.06;
-      bgOffsetX += bgVelX;
-      bgOffsetY += bgVelY - 0.09;
-
-      updatePlayerWeapons(now);
-
-      // Темп спавна растёт с прокачкой героя: на LVL 1 редкий ручей (~2.4 сек),
-      // чем выше уровень — тем плотнее поток врагов (до ~0.6 сек)
-      const baseInterval = Math.max(700, 2600 - playerLevel * 110);
-      let effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
-
-      // Режиссёр: дышит вместе с забегом — давит при доминации, отпускает когда прижало
-      const dirMods = getDirectorMods(now);
-      if (dirMods.bored) effectiveSpawnInterval *= 0.85;
-      if (dirMods.drowning) effectiveSpawnInterval *= 1.3;
-
-      // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая волна
-      if (dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
-        lastHarderTarget = dirMods.goalTarget;
-        waveSpawnLeft = Math.max(waveSpawnLeft, 5);
-      }
-
-      if (!nextWaveAt) nextWaveAt = now + 18000;
-      if (now >= nextWaveAt) {
-        nextWaveAt = now + 21000 + Math.random() * 13000;
-        waveSpawnLeft = 4 + Math.min(6, Math.floor(playerLevel / 3));
-        lastWaveTick = 0;
-      }
-      if (waveSpawnLeft > 0 && now - lastWaveTick >= 260) {
-        lastWaveTick = now;
-        waveSpawnLeft--;
-        spawnSingleEnemy();
-      }
-
-      const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
-      if (waveSpawnLeft === 0 && regularEnemyCount < 100 && now - lastSpawnTime >= effectiveSpawnInterval) {
-        lastSpawnTime = now;
-        spawnEnemy();
-      }
-
-      updateBulletsAndProjectiles(now);
-      updateEnemies(now);
-      updateDrops(now);
-      updateEffects();
-
-      // Каскадное комбо и шкала звёзд забега
-      if (comboStreak > 0 && now > comboExpireAt) {
-        comboStreak = 0;
-        comboMult = 1;
-      }
-      checkRunStarMilestones();
-
-      // Редкая Призовая Комета-«амброзия» раз в ~72-95 секунд
-      if (!nextCometAt) nextCometAt = now + 50000 + Math.random() * 20000;
-      if (now >= nextCometAt) {
-        nextCometAt = now + 72000 + Math.random() * 23000;
-        spawnPrizeComet(now);
-      }
+      if (steps >= 4) logicAccumulator = 0; // сброс долга при сильной просадке
+    } else {
+      lastFrameTime = now;
+      logicAccumulator = 0;
     }
 
     drawZonesAndMines(now);
