@@ -48,8 +48,10 @@ function hasSprite(key) {
 // 2. КОНФИГУРАЦИЯ КОРАБЛЕЙ И КАТАЛОГ ПРОКАЧКИ (12 ОРУДИЙ + 5 БАФФОВ)
 // ============================================================================
 const PHI = 1.6180339887; // Золотое сечение
-const ENEMY_SPEED_MULT = 0.67; // Базовое замедление врагов и их снарядов на ~1/3
-const TEMPO = 0.67; // Глобальный темп игры: движение, снаряды, частицы и анимации на ~1/3 медленнее
+const ENEMY_SPEED_MULT = 0.85; // Базовое замедление врагов и их снарядов
+const BASE_TEMPO = 0.92; // Базовый темп игры за 1 кадр 60 Гц: движение, снаряды, частицы
+let TEMPO = BASE_TEMPO; // Темп текущего кадра = BASE_TEMPO * dtScale (одинаков на любой герцовке)
+let frameDt = 1; // Масштаб текущего кадра для покадровых таймеров и жизни эффектов
 
 const SHIPS = [
   {
@@ -65,7 +67,7 @@ const SHIPS = [
     maxHp: 99,
     damage: 1.0,
     fireCooldown: 252,
-    moveSpeed: 0.011,
+    moveSpeed: 0.015,
     armor: 0.06,
     baseCrit: 0.06,
     baseXpMult: 1.0,
@@ -84,7 +86,7 @@ const SHIPS = [
     maxHp: 180,
     damage: 1.62,
     fireCooldown: 369,
-    moveSpeed: 0.0095,
+    moveSpeed: 0.013,
     armor: 0.27,
     baseCrit: 0.0,
     baseXpMult: 1.0,
@@ -103,7 +105,7 @@ const SHIPS = [
     maxHp: 108,
     damage: 1.26,
     fireCooldown: 288,
-    moveSpeed: 0.0095,
+    moveSpeed: 0.013,
     armor: 0.12,
     baseCrit: 0.18,
     baseXpMult: 1.27,
@@ -1380,9 +1382,9 @@ function startSlotSpin(isPaidReroll = false) {
   const rolled = rollSlotReelsOutcome(slotState.trigger, isPaidReroll);
   const isCalmLvlUp = slotState.trigger === "levelup";
 
-  const t1 = Math.floor((1150 + Math.floor(Math.random() * 550)) / TEMPO);
-  const t2 = t1 + Math.floor((550 + Math.floor(Math.random() * 650)) / TEMPO);
-  const t3 = Math.max(Math.floor(2250 / TEMPO), t2 + Math.floor((650 + Math.floor(Math.random() * 850)) / TEMPO));
+  const t1 = Math.floor((1150 + Math.floor(Math.random() * 550)) / BASE_TEMPO);
+  const t2 = t1 + Math.floor((550 + Math.floor(Math.random() * 650)) / BASE_TEMPO);
+  const t3 = Math.max(Math.floor(2250 / BASE_TEMPO), t2 + Math.floor((650 + Math.floor(Math.random() * 850)) / BASE_TEMPO));
 
   const centerLast = Math.random() < 0.55;
   const stopTimes = centerLast
@@ -1812,7 +1814,7 @@ function checkAndHandleDeadEnemies() {
 function updatePlayerWeapons(now) {
   const nearest = findNearestEnemy();
   const isOverdrive = now < player.overdriveUntil;
-  const totalHaste = player.hasteMult * TEMPO * (isOverdrive ? 1.6 : 1.0);
+  const totalHaste = player.hasteMult * BASE_TEMPO * (isOverdrive ? 1.6 : 1.0);
   const baseDmg = player.damage * player.dmgMult;
 
   // 1. АВТО-БЛАСТЕР (blaster)
@@ -2637,7 +2639,7 @@ function updateBulletsAndProjectiles(now) {
     b.x += Math.cos(b.angle) * b.speed * TEMPO;
     b.y += Math.sin(b.angle) * b.speed * TEMPO;
     if (b.maxLife !== undefined) {
-      b.maxLife--;
+      b.maxLife -= frameDt;
       if (b.maxLife <= 0) {
         bullets.splice(i, 1);
         continue;
@@ -2651,7 +2653,7 @@ function updateBulletsAndProjectiles(now) {
   // Крылатые ракеты с плавным подруливанием и AoE-взрывом
   for (let i = missiles.length - 1; i >= 0; i--) {
     const m = missiles[i];
-    m.life--;
+    m.life -= frameDt;
     if (m.life <= 0) {
       missiles.splice(i, 1);
       continue;
@@ -2689,7 +2691,7 @@ function updateBulletsAndProjectiles(now) {
   // Космические мины
   for (let i = mines.length - 1; i >= 0; i--) {
     const mn = mines[i];
-    mn.life--;
+    mn.life -= frameDt;
     let triggered = mn.life <= 0;
     if (!triggered) {
       for (let j = 0; j < enemies.length; j++) {
@@ -2716,7 +2718,7 @@ function updateBulletsAndProjectiles(now) {
   // Плазменный шлейф
   for (let i = plasmaZones.length - 1; i >= 0; i--) {
     const pz = plasmaZones[i];
-    pz.life--;
+    pz.life -= frameDt;
     if (pz.life <= 0) {
       plasmaZones.splice(i, 1);
       continue;
@@ -2734,7 +2736,7 @@ function updateBulletsAndProjectiles(now) {
   // Фазовые бумеранги
   for (let i = boomerangs.length - 1; i >= 0; i--) {
     const bm = boomerangs[i];
-    bm.life--;
+    bm.life -= frameDt;
     bm.spin += 0.22 * TEMPO;
     if (bm.life <= 0) {
       boomerangs.splice(i, 1);
@@ -2769,7 +2771,7 @@ function updateBulletsAndProjectiles(now) {
   // Грави-вихри (стягивают врагов и наносят урон)
   for (let i = vortexes.length - 1; i >= 0; i--) {
     const vx = vortexes[i];
-    vx.life--;
+    vx.life -= frameDt;
     if (vx.life <= 0) {
       vortexes.splice(i, 1);
       continue;
@@ -2794,7 +2796,7 @@ function updateBulletsAndProjectiles(now) {
   // Авто-турели
   for (let i = turrets.length - 1; i >= 0; i--) {
     const tr = turrets[i];
-    tr.life--;
+    tr.life -= frameDt;
     if (tr.life <= 0) {
       turrets.splice(i, 1);
       continue;
@@ -2821,7 +2823,7 @@ function updateBulletsAndProjectiles(now) {
   // Рикошет-диски
   for (let i = ricochets.length - 1; i >= 0; i--) {
     const rc = ricochets[i];
-    rc.life--;
+    rc.life -= frameDt;
     if (rc.life <= 0 || rc.x < -50 || rc.x > GAME_WIDTH + 50 || rc.y < -50 || rc.y > GAME_HEIGHT + 50) {
       ricochets.splice(i, 1);
       continue;
@@ -2930,7 +2932,7 @@ function updateEnemies(now) {
 
     // Каскадное уничтожение от SPLASH!-удара (в течение 2.5–3 секунд, с лутом, но без начисления XP)
     if (enemy.splashDoomTimer !== undefined) {
-      enemy.splashDoomTimer--;
+      enemy.splashDoomTimer -= frameDt;
       if (enemy.splashDoomTimer % 6 === 0) {
         spawnParticles(enemy.x, enemy.y, "#67e8f9", 2);
       }
@@ -3031,7 +3033,7 @@ function updateDrops(now) {
   const magnetRadius = 155 * player.magnetMult;
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
-    d.life--;
+    d.life -= frameDt;
     if (d.life <= 0) {
       drops.splice(i, 1);
       continue;
@@ -3072,9 +3074,9 @@ function updateEffects() {
   for (let i = moveClickMarkers.length - 1; i >= 0; i--) {
     const m = moveClickMarkers[i];
     if (m.life > 0) {
-      m.life--;
+      m.life -= frameDt;
     } else {
-      m.stay--;
+      m.stay -= frameDt;
     }
     // Бледный кружок живёт, пока корабль не прилетит в точку клика (запасной лимит ~4 сек)
     const arrived = Math.hypot(player.x - m.x, player.y - m.y) < 50;
@@ -3085,25 +3087,25 @@ function updateEffects() {
     const p = particles[i];
     p.x += p.vx * TEMPO;
     p.y += p.vy * TEMPO;
-    p.vx *= 0.94;
-    p.vy *= 0.94;
-    p.life--;
+    p.vx *= Math.pow(0.94, frameDt);
+    p.vy *= Math.pow(0.94, frameDt);
+    p.life -= frameDt;
     if (p.life <= 0) particles.splice(i, 1);
   }
 
   for (let i = activeBeams.length - 1; i >= 0; i--) {
-    activeBeams[i].life--;
+    activeBeams[i].life -= frameDt;
     if (activeBeams[i].life <= 0) activeBeams.splice(i, 1);
   }
 
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
     ft.y -= 0.65 * TEMPO;
-    ft.life--;
+    ft.life -= frameDt;
     if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
 
-  if (upgradeBanner.timer > 0) upgradeBanner.timer--;
+  if (upgradeBanner.timer > 0) upgradeBanner.timer -= frameDt;
 }
 
 // ============================================================================
@@ -3268,10 +3270,7 @@ function drawDrops() {
       if (hasSprite("coin")) {
         ctx.drawImage(LOADED_IMAGES.coin, -d.size, -d.size, d.size * 2, d.size * 2);
       } else {
-        ctx.shadowColor = "#fde047";
-        ctx.shadowBlur = 10;
         drawPuffyPearlStar(ctx, 0, 0, d.size * 1.15, now, "#fde047");
-        ctx.shadowBlur = 0;
       }
     } else if (d.kind === "heal") {
       if (hasSprite("drop_heal")) {
@@ -4174,9 +4173,11 @@ function toggleMusic() {
   }
 }
 
-// Вся логика мира за один кадр. Вызывается фиксированными шагами ~60 раз/сек,
-// поэтому на 90/120/144-герцовых экранах скорость игры та же, что на 60 Гц.
-function stepGameWorld(now) {
+// Вся логика мира за один кадр. Движение масштабируется на dtScale
+// (реальная длительность кадра / 16.67мс) — темп одинаков на любой герцовке.
+function stepGameWorld(now, dtScale) {
+  TEMPO = BASE_TEMPO * dtScale;
+  frameDt = dtScale;
   // Плавное скольжение за свайпом + ограничение максимальной скорости при далёком клике
   const dxTarget = player.targetX - player.x;
   const dyTarget = player.targetY - player.y;
@@ -4196,10 +4197,11 @@ function stepGameWorld(now) {
   player.y = nextY;
 
   // Параллакс фона: скорость сдвига сглаживается, чтобы фон дрейфовал плавно
-  bgVelX += (-player.vx * 0.22 - bgVelX) * 0.06;
-  bgVelY += (-player.vy * 0.22 - bgVelY) * 0.06;
+  const smoothK = 1 - Math.pow(0.94, dtScale);
+  bgVelX += (-player.vx * 0.22 - bgVelX) * smoothK;
+  bgVelY += (-player.vy * 0.22 - bgVelY) * smoothK;
   bgOffsetX += bgVelX;
-  bgOffsetY += bgVelY - 0.09;
+  bgOffsetY += bgVelY - 0.09 * frameDt;
 
   updatePlayerWeapons(now);
 
@@ -4257,9 +4259,8 @@ function stepGameWorld(now) {
   }
 }
 
-const LOGIC_STEP_MS = 1000 / 60; // Один физический шаг мира = ровно 1/60 секунды
+const FRAME_MS_60 = 1000 / 60; // Эталонный кадр 60 Гц
 let lastFrameTime = 0;
-let logicAccumulator = 0;
 
 function gameLoop(now = performance.now()) {
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
@@ -4270,21 +4271,13 @@ function gameLoop(now = performance.now()) {
       updateSlotMachine(now);
     }
     if (!gameOver && !isLevelUpPaused && !isPaused) {
-      // Фиксированный шаг: накопленное реальное время «разматываем» шагами по 1/60 сек.
-      // На 120 Гц шаг выполняется через кадр, на 30 Гц — по два за кадр: темп одинаков.
-      if (!lastFrameTime) lastFrameTime = now;
-      logicAccumulator += Math.min(100, now - lastFrameTime); // потолок против «спирали»
+      // Плавный delta-time: каждый кадр двигает мир пропорционально своей длительности.
+      // 120 Гц (iPhone ProMotion) — 120 кадров по 0.5 шага; 60 Гц (ПК) — 60 кадров по 1.0.
+      const dtMs = Math.min(50, Math.max(0.1, now - (lastFrameTime || now)));
       lastFrameTime = now;
-      let steps = 0;
-      while (logicAccumulator >= LOGIC_STEP_MS && steps < 4) {
-        logicAccumulator -= LOGIC_STEP_MS;
-        stepGameWorld(now);
-        steps++;
-      }
-      if (steps >= 4) logicAccumulator = 0; // сброс долга при сильной просадке
+      stepGameWorld(now, dtMs / FRAME_MS_60);
     } else {
       lastFrameTime = now;
-      logicAccumulator = 0;
     }
 
     drawZonesAndMines(now);
@@ -4310,9 +4303,10 @@ let isPointerDown = false;
 function updatePlayerPosition(clientX, clientY) {
   if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
   const rect = canvas.getBoundingClientRect();
-  const scale = GAME_WIDTH / rect.width;
-  player.targetX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, (clientX - rect.left) * scale));
-  player.targetY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, (clientY - rect.top) * scale));
+  const scaleX = GAME_WIDTH / rect.width;
+  const scaleY = GAME_HEIGHT / rect.height;
+  player.targetX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, (clientX - rect.left) * scaleX));
+  player.targetY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, (clientY - rect.top) * scaleY));
   // Направление корпуса корабля плавно следует за курсором / свайпом
   player.angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
 }
@@ -4371,9 +4365,13 @@ document.body.addEventListener("touchmove", event => {
 }, { passive: false });
 
 function resizeCanvas() {
-  const scale = Math.min(window.innerWidth / GAME_WIDTH, window.innerHeight / GAME_HEIGHT);
-  const left = (window.innerWidth - GAME_WIDTH * scale) / 2;
-  const top = (window.innerHeight - GAME_HEIGHT * scale) / 2;
+  // visualViewport точнее innerWidth/innerHeight на iOS Safari (учитывает
+  // динамическую адресную строку и полоску Home Indicator)
+  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const scale = Math.min(vw / GAME_WIDTH, vh / GAME_HEIGHT);
+  const left = (vw - GAME_WIDTH * scale) / 2;
+  const top = (vh - GAME_HEIGHT * scale) / 2;
   gameContainer.style.transform = `scale(${scale})`;
   gameContainer.style.left = `${left}px`;
   gameContainer.style.top = `${top}px`;
@@ -4424,3 +4422,8 @@ window.addEventListener("load", () => {
 });
 
 window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", resizeCanvas);
+// iOS Safari двигает visualViewport при появлении/скрытии адресной строки
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", resizeCanvas);
+}
