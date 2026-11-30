@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=42" />
+  <link rel="stylesheet" href="style.css?v=50" />
 </head>
 <body>
-  <!-- Р¤РѕРЅРѕРІР°СЏ РјСѓР·С‹РєР° -->
+  <!-- Фоновая музыка -->
   <audio id="bgMusic" preload="auto" loop>
     <source src="music.mp3" type="audio/mpeg">
     Your browser does not support the audio element.
   </audio>
 
-  <!-- Р•РґРёРЅС‹Р№ РёРіСЂРѕРІРѕР№ РєРѕРЅС‚РµР№РЅРµСЂ 1080Г—1920 (9:16) -->
+  <!-- Единый игровой контейнер 1080×1920 (9:16) -->
   <div id="gameContainer">
     <canvas id="gameCanvas" width="1080" height="1920"></canvas>
 
-    <!-- 3-СЃРµРєСѓРЅРґРЅС‹Р№ Р·Р°РіСЂСѓР·РѕС‡РЅС‹Р№ СЌРєСЂР°РЅ СЃ РєСЂР°СЃРЅС‹Рј Р»Р°Р·РµСЂРѕРј -->
+    <!-- 3-секундный загрузочный экран с красным лазером -->
     <div id="bootOverlay" class="boot-overlay">
       <div class="boot-laser-wrap">
         <div class="boot-label">SYSTEM INITIALIZATION</div>
@@ -27,12 +27,12 @@
       </div>
     </div>
 
-    <!-- РџСЂР°РІР°СЏ РІРµСЂС…РЅСЏСЏ РєРЅРѕРїРєР° РІРѕ РІСЂРµРјСЏ Р±РѕСЏ (РѕС‚РєСЂС‹РІР°РµС‚ РїР°СѓР·Сѓ Рё РЅР°СЃС‚СЂРѕР№РєРё Р·РІСѓРєР°) -->
+    <!-- Правая верхняя кнопка во время боя (открывает паузу и настройки звука) -->
     <button id="musicToggle" onclick="openPause()" aria-label="Pause">
       <span class="pause-bars">&#10074;&#10074;</span>
     </button>
 
-    <!-- Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ -->
+    <!-- Главное меню -->
     <div id="menuOverlay" class="overlay animate-in">
       <div class="meta-bar">
         <div class="meta-pill">
@@ -51,10 +51,10 @@
         <img src="start.png" alt="Start">
       </button>
 
-      <button id="shopBtn" class="corner-shop-btn" onclick="openShop()">РњРђР“РђР—РРќ</button>
+      <button id="shopBtn" class="corner-shop-btn" onclick="openShop()">SHOP</button>
     </div>
 
-    <!-- РњР°РіР°Р·РёРЅ: РѕС‚РґРµР»СЊРЅРѕРµ РѕРєРЅРѕ РІС‹Р±РѕСЂР° Рё РїРѕРєСѓРїРєРё РєРѕСЂР°Р±Р»РµР№ -->
+    <!-- Магазин: отдельное окно выбора и покупки кораблей -->
     <div id="shopOverlay" class="overlay shop-overlay hidden">
       <div class="meta-bar">
         <div class="meta-pill coins-pill">
@@ -64,62 +64,62 @@
       </div>
 
       <div class="hangar-card">
-        <p class="hangar-title">РњРђР“РђР—РРќ РљРћР РђР‘Р›Р•Р™</p>
+        <p class="hangar-title">SHIP SHOP</p>
         <div class="ship-selector-row">
           <button class="nav-arrow" onclick="cycleShip(-1)" aria-label="Previous Ship">&#9664;</button>
           <div class="ship-preview-box">
             <canvas id="shipPreviewCanvas" width="220" height="220"></canvas>
             <h2 id="shipName" class="ship-name">SCOUT MK-I</h2>
-            <p id="shipRole" class="ship-role">РЎР±Р°Р»Р°РЅСЃРёСЂРѕРІР°РЅРЅС‹Р№ РїРµСЂРµС…РІР°С‚С‡РёРє</p>
+            <p id="shipRole" class="ship-role">Balanced interceptor</p>
           </div>
           <button class="nav-arrow" onclick="cycleShip(1)" aria-label="Next Ship">&#9654;</button>
         </div>
 
         <div class="ship-stats">
           <div class="stat-row">
-            <span class="stat-label">Р›РћР’РљРћРЎРўР¬</span>
+            <span class="stat-label">AGILITY</span>
             <div class="stat-bar-bg"><div id="statSpdBar" class="stat-bar-fill"></div></div>
             <span id="statSpdVal" class="stat-val">90</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">РЎРР›Рђ</span>
+            <span class="stat-label">STRENGTH</span>
             <div class="stat-bar-bg"><div id="statDmgBar" class="stat-bar-fill"></div></div>
             <span id="statDmgVal" class="stat-val">50</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">РРќРўР•Р›Р›Р•РљРў</span>
+            <span class="stat-label">INTELLECT</span>
             <div class="stat-bar-bg"><div id="statRateBar" class="stat-bar-fill"></div></div>
             <span id="statRateVal" class="stat-val">50</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Р—Р”РћР РћР’Р¬Р•</span>
+            <span class="stat-label">HEALTH</span>
             <div class="stat-bar-bg"><div id="statHpBar" class="stat-bar-fill"></div></div>
             <span id="statHpVal" class="stat-val">100</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Р—РђР©РРўРђ</span>
+            <span class="stat-label">ARMOR</span>
             <div class="stat-bar-bg"><div id="statArmBar" class="stat-bar-fill"></div></div>
             <span id="statArmVal" class="stat-val">0%</span>
           </div>
         </div>
 
         <button id="shipActionBtn" class="ship-action-btn selected" onclick="handleShipAction()">
-          Р’Р«Р‘Р РђРќ
+          SELECTED
         </button>
       </div>
 
-      <button class="home-btn" onclick="closeShop()">РќРђР—РђР”</button>
+      <button class="home-btn" onclick="closeShop()">BACK</button>
     </div>
 
-    <!-- РћРІРµСЂР»РµР№ РїР°СѓР·С‹ СЃ РєРёР±РµСЂРїР°РЅРє-РІРёР·РёС‚РєРѕР№ РїРёР»РѕС‚Р° Рё СѓРїСЂР°РІР»РµРЅРёРµРј РјСѓР·С‹РєРѕР№ -->
+    <!-- Оверлей паузы с киберпанк-визиткой пилота и управлением музыкой -->
     <div id="pauseOverlay" class="overlay pause-overlay hidden">
       <div class="pause-modal animate-in">
         <div class="pause-header-row">
-          <h2 class="pause-title">РџРђРЈР—Рђ</h2>
-          <span class="cyber-id-tag">Р”РћРЎР¬Р• РџРР›РћРўРђ</span>
+          <h2 class="pause-title">PAUSE</h2>
+          <span class="cyber-id-tag">PILOT FILE</span>
         </div>
 
-        <!-- РњРёРЅРёРјР°Р»РёСЃС‚РёС‡РЅР°СЏ РєРёР±РµСЂРїР°РЅРє-РІРёР·РёС‚РєР° С‚РµРєСѓС‰РµР№ СЃРµСЃСЃРёРё -->
+        <!-- Минималистичная киберпанк-визитка текущей сессии -->
         <div class="cyber-id-card">
           <button id="devPanelBtn" class="dev-panel-btn" onclick="openDevPanel()">&#9881;</button>
           <div class="cyber-id-top">
@@ -131,19 +131,19 @@
               <div id="pauseShipName" class="cyber-ship-title">SCOUT MK-I</div>
               <div class="cyber-stats-grid">
                 <div class="cyber-stat-item">
-                  <span class="cyber-stat-lbl">Р‘Р РћРќРЇ</span>
+                  <span class="cyber-stat-lbl">ARMOR</span>
                   <span id="pauseStatHp" class="cyber-stat-val">100/100</span>
                 </div>
                 <div class="cyber-stat-item">
-                  <span class="cyber-stat-lbl">РЈР РћРќ</span>
+                  <span class="cyber-stat-lbl">DMG</span>
                   <span id="pauseStatDmg" class="cyber-stat-val">x1.0</span>
                 </div>
                 <div class="cyber-stat-item">
-                  <span class="cyber-stat-lbl">РўР•РњРџ</span>
+                  <span class="cyber-stat-lbl">RATE</span>
                   <span id="pauseStatHaste" class="cyber-stat-val">100%</span>
                 </div>
                 <div class="cyber-stat-item">
-                  <span class="cyber-stat-lbl">Р©РРў</span>
+                  <span class="cyber-stat-lbl">SHIELD</span>
                   <span id="pauseStatArmor" class="cyber-stat-val">0%</span>
                 </div>
               </div>
@@ -153,55 +153,55 @@
           <div class="cyber-divider"></div>
 
           <div class="cyber-skills-section">
-            <div class="cyber-skills-label">РЈР›РЈР§РЁР•РќРРЇ</div>
+            <div class="cyber-skills-label">UPGRADES</div>
             <div id="pauseSkillsList" class="cyber-skills-list"></div>
-            <!-- РњРёРЅРё-РѕРєРѕС€РєРѕ СЃ РѕРїРёСЃР°РЅРёРµРј РїСЂРё РЅР°РІРµРґРµРЅРёРё / Р·Р°Р¶Р°С‚РёРё РїР°Р»СЊС†РµРј -->
+            <!-- Мини-окошко с описанием при наведении / зажатии пальцем -->
             <div id="pauseSkillTooltip" class="cyber-skill-tooltip hidden">
               <div class="tooltip-top">
-                <span id="tooltipTitle" class="tooltip-title">РђРІС‚Рѕ-Р±Р»Р°СЃС‚РµСЂ</span>
-                <span id="tooltipKind" class="tooltip-kind">РћР РЈР–РР• вЂў LV.1</span>
+                <span id="tooltipTitle" class="tooltip-title">Авто-бластер</span>
+                <span id="tooltipKind" class="tooltip-kind">ОРУЖИЕ • LV.1</span>
               </div>
-              <div id="tooltipDesc" class="tooltip-desc">+30% СѓСЂРѕРЅ, +8% СЃРєРѕСЂРѕСЃС‚СЂРµР»СЊРЅРѕСЃС‚СЊ</div>
+              <div id="tooltipDesc" class="tooltip-desc">+30% урон, +8% скорострельность</div>
             </div>
           </div>
         </div>
 
-        <!-- РўСѓРјР±Р»РµСЂС‹ РјСѓР·С‹РєРё Рё Р·РІСѓРєРѕРІ РІРЅСѓС‚СЂРё РїР°СѓР·С‹ -->
+        <!-- Тумблеры музыки и звуков внутри паузы -->
         <button id="pauseMusicBtn" class="pause-music-btn" onclick="toggleMusic()">
           <img id="musicToggleImg" src="on.png" alt="Toggle Music">
-          <span id="pauseMusicLabel">РњРЈР—Р«РљРђ: Р’РљР›</span>
+          <span id="pauseMusicLabel">MUSIC: ON</span>
         </button>
         <button id="pauseSfxBtn" class="pause-music-btn" onclick="toggleSfx()">
           <img id="sfxToggleImg" src="on.png" alt="Toggle Sfx">
-          <span id="pauseSfxLabel">Р—Р’РЈРљР: Р’РљР›</span>
+          <span id="pauseSfxLabel">SFX: ON</span>
         </button>
 
         <div class="pause-actions">
-          <button class="pause-action-btn primary" onclick="resumeGame()">РџР РћР”РћР›Р–РРўР¬</button>
-          <button class="pause-action-btn" onclick="quitToMenu()">Р’ РњР•РќР®</button>
+          <button class="pause-action-btn primary" onclick="resumeGame()">RESUME</button>
+          <button class="pause-action-btn" onclick="quitToMenu()">TO MENU</button>
         </div>
       </div>
     </div>
 
-    <!-- Р РµР¶РёРј СЂР°Р·СЂР°Р±РѕС‚С‡РёРєР° (РІСЂРµРјРµРЅРЅРѕ): Р»СЋР±РѕР№ СЃРєРёРЅ РєРѕСЂР°Р±Р»СЏ + Р»СЋР±С‹Рµ СѓР»СѓС‡С€РµРЅРёСЏ -->
+    <!-- Режим разработчика (временно): любой скин корабля + любые улучшения -->
     <div id="devOverlay" class="overlay dev-overlay hidden">
       <div class="dev-modal animate-in">
         <div class="pause-header-row">
           <h2 class="pause-title">DEV</h2>
-          <button class="pause-action-btn dev-close-btn" onclick="closeDevPanel()">Р—РђРљР Р«РўР¬</button>
+          <button class="pause-action-btn dev-close-btn" onclick="closeDevPanel()">CLOSE</button>
         </div>
-        <div class="dev-section-label">РљРћР РђР‘Р›Р¬</div>
+        <div class="dev-section-label">SHIP</div>
         <div id="devShipList" class="dev-ship-list"></div>
-        <div class="dev-section-label">Р’РђР›Р®РўРђ</div>
+        <div class="dev-section-label">CURRENCY</div>
         <div class="dev-ship-list">
-          <button class="dev-ship-btn dev-coins-btn" onclick="devAddCoins()">+333 РњРћРќР•РўР«</button>
+          <button class="dev-ship-btn dev-coins-btn" onclick="devAddCoins()">+333 COINS</button>
         </div>
-        <div class="dev-section-label">РЈР›РЈР§РЁР•РќРРЇ</div>
+        <div class="dev-section-label">UPGRADES</div>
         <div id="devUpgradeGrid" class="dev-upgrade-grid"></div>
       </div>
     </div>
 
-    <!-- Р­РєСЂР°РЅ РѕРєРѕРЅС‡Р°РЅРёСЏ РёРіСЂС‹ -->
+    <!-- Экран окончания игры -->
     <div id="gameOverOverlay" class="overlay hidden">
       <img id="gameOverImg" src="gameover.png" alt="Game Over">
 
@@ -236,76 +236,76 @@
       </div>
     </div>
 
-    <!-- РЎР»РѕС‚-Р°РІС‚РѕРјР°С‚ СѓР»СѓС‡С€РµРЅРёР№ РІ СЃС‚РёР»Рµ FF7 Crisis Core DMW -->
+    <!-- Слот-автомат улучшений в стиле FF7 Crisis Core DMW -->
     <div id="levelUpOverlay" class="overlay levelup-overlay hidden">
       <div id="slotModal" class="dmw-hud animate-in">
-        <!-- Р’РµСЂС…РЅРёР№ РЅРµРѕРЅРѕРІС‹Р№ Р±Р»РѕРє СЃС‚Р°С‚СѓСЃР° (РєР°Рє SP / LIMIT РЅР° СЂРµС„РµСЂРµРЅСЃРµ) -->
+        <!-- Верхний неоновый блок статуса (как SP / LIMIT на референсе) -->
         <div class="dmw-top-box">
           <div class="dmw-top-row">
             <span class="dmw-top-label">COINS</span>
             <span id="slotCoinsVal" class="dmw-top-coins">0</span>
           </div>
           <div class="dmw-top-row limit-row">
-            <span class="dmw-top-label">РЎРўРђРўРЈРЎ</span>
+            <span class="dmw-top-label">STATUS</span>
             <span class="dmw-wave-line"></span>
             <span id="levelUpBadge" class="dmw-top-status">LVL UP</span>
           </div>
         </div>
 
-        <!-- РЎРѕРµРґРёРЅРёС‚РµР»СЊРЅС‹Рµ РЅРµРѕРЅРѕРІС‹Рµ С‚СЂСѓР±РєРё РѕС‚ РІРµСЂС…РЅРµРіРѕ Р±Р»РѕРєР° Рє 3 СЃР»РѕС‚Р°Рј -->
+        <!-- Соединительные неоновые трубки от верхнего блока к 3 слотам -->
         <div class="dmw-connectors">
           <div class="dmw-pipe left"></div>
           <div class="dmw-pipe center"></div>
           <div class="dmw-pipe right"></div>
         </div>
 
-        <!-- РўСЂРё РєР°РїСЃСѓР»С‹-Р±Р°СЂР°Р±Р°РЅР° + РјРёРЅРё-СЂС‹С‡Р°Рі СЃРїСЂР°РІР° -->
+        <!-- Три капсулы-барабана + мини-рычаг справа -->
         <div class="slot-machine-body">
           <div class="slot-reels-row">
-            <!-- РЎР»РѕС‚ 1 -->
+            <!-- Слот 1 -->
             <div id="dmwCol0" class="dmw-col color-a" onclick="selectUpgradeChoice(0)">
               <div id="slotReel0" class="slot-reel">
                 <div id="slotTag0" class="dmw-side-badge">7</div>
-                <div id="slotKind0" class="dmw-kind-badge" title="РўРёРї РјРѕРґСѓР»СЏ">вЊ–</div>
-                <div id="slotIcon0" class="slot-reel-icon">вњ¦</div>
-                <div id="slotDesc0" class="slot-reel-sub">+30% СѓСЂРѕРЅ</div>
+                <div id="slotKind0" class="dmw-kind-badge" title="Module type">⌖</div>
+                <div id="slotIcon0" class="slot-reel-icon">✦</div>
+                <div id="slotDesc0" class="slot-reel-sub">+30% урон</div>
               </div>
               <div class="dmw-neck"></div>
               <div class="dmw-bottom-bar">
-                <span id="slotName0" class="slot-reel-name">РђРІС‚Рѕ-Р±Р»Р°СЃС‚РµСЂ</span>
+                <span id="slotName0" class="slot-reel-name">Авто-бластер</span>
               </div>
             </div>
 
-            <!-- РЎР»РѕС‚ 2 -->
+            <!-- Слот 2 -->
             <div id="dmwCol1" class="dmw-col color-b" onclick="selectUpgradeChoice(1)">
               <div id="slotReel1" class="slot-reel">
                 <div id="slotTag1" class="dmw-side-badge">3</div>
-                <div id="slotKind1" class="dmw-kind-badge" title="РўРёРї РјРѕРґСѓР»СЏ">вЊ–</div>
-                <div id="slotIcon1" class="slot-reel-icon">вќ‚</div>
-                <div id="slotDesc1" class="slot-reel-sub">+1 СЃС„РµСЂР°</div>
+                <div id="slotKind1" class="dmw-kind-badge" title="Module type">⌖</div>
+                <div id="slotIcon1" class="slot-reel-icon">❂</div>
+                <div id="slotDesc1" class="slot-reel-sub">+1 сфера</div>
               </div>
               <div class="dmw-neck"></div>
               <div class="dmw-bottom-bar">
-                <span id="slotName1" class="slot-reel-name">РћСЂР±РёС‚Р°Р»СЊРЅС‹Рµ СЃС„РµСЂС‹</span>
+                <span id="slotName1" class="slot-reel-name">Орбитальные сферы</span>
               </div>
             </div>
 
-            <!-- РЎР»РѕС‚ 3 -->
+            <!-- Слот 3 -->
             <div id="dmwCol2" class="dmw-col color-c" onclick="selectUpgradeChoice(2)">
               <div id="slotReel2" class="slot-reel">
                 <div id="slotTag2" class="dmw-side-badge">5</div>
-                <div id="slotKind2" class="dmw-kind-badge" title="РўРёРї РјРѕРґСѓР»СЏ">вЊ–</div>
-                <div id="slotIcon2" class="slot-reel-icon">вљЎ</div>
-                <div id="slotDesc2" class="slot-reel-sub">+1 СЂР°Р·СЂСЏРґ</div>
+                <div id="slotKind2" class="dmw-kind-badge" title="Module type">⌖</div>
+                <div id="slotIcon2" class="slot-reel-icon">⚡</div>
+                <div id="slotDesc2" class="slot-reel-sub">+1 разряд</div>
               </div>
               <div class="dmw-neck"></div>
               <div class="dmw-bottom-bar">
-                <span id="slotName2" class="slot-reel-name">Р¦РµРїРЅР°СЏ РјРѕР»РЅРёСЏ</span>
+                <span id="slotName2" class="slot-reel-name">Цепная молния</span>
               </div>
             </div>
           </div>
 
-          <!-- РњРёРЅРё-СЂС‹С‡Р°Рі СЂРµСЂРѕР»Р»Р° Р·Р° РјРѕРЅРµС‚С‹ (С‚РѕР»СЊРєРѕ РїСЂРё LVL UP) -->
+          <!-- Мини-рычаг реролла за монеты (только при LVL UP) -->
           <button id="slotLeverBtn" class="slot-lever-btn" onclick="pullSlotLever()">
             <div class="lever-knob">
               <svg class="puffy-star-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -318,7 +318,7 @@
                 </defs>
                 <path d="M50 6 C55 6 62 26 66 29 C70 32 91 32 93 37 C95 42 78 55 77 60 C76 65 83 85 78 88 C73 91 56 79 50 79 C44 79 27 91 22 88 C17 85 24 65 23 60 C22 55 5 42 7 37 C9 32 30 32 34 29 C38 26 45 6 50 6 Z"
                       fill="url(#puffyBlueGrad)" stroke="#e0f2fe" stroke-width="4.5" stroke-linejoin="round" />
-                <!-- Р‘РµР»С‹Р№ РєР°Р·СѓР°Р»СЊРЅС‹Р№ Р±Р»РёРє -->
+                <!-- Белый казуальный блик -->
                 <ellipse cx="41" cy="27" rx="9" ry="5" transform="rotate(-28 41 27)" fill="#ffffff" opacity="0.92" />
                 <circle cx="32" cy="36" r="3.2" fill="#ffffff" opacity="0.85" />
               </svg>
@@ -332,12 +332,12 @@
         </div>
 
         <button id="slotContinueBtn" class="slot-continue-btn hidden" onclick="closeSlotModal()">
-          РџР РћР”РћР›Р–РРўР¬
+          RESUME
         </button>
       </div>
     </div>
   </div>
 
-  <script src="game.js?v=42"></script>
+  <script src="game.js?v=50"></script>
 </body>
 </html>

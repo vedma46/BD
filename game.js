@@ -180,7 +180,7 @@ function playSfx(key) {
 // 2. КОНФИГУРАЦИЯ КОРАБЛЕЙ И КАТАЛОГ ПРОКАЧКИ (12 ОРУДИЙ + 5 БАФФОВ)
 // ============================================================================
 const PHI = 1.6180339887; // Золотое сечение
-const ENEMY_SPEED_MULT = 0.85; // Базовое замедление врагов и их снарядов
+const ENEMY_SPEED_MULT = 1.13; // Враги на ~1/3 быстрее базового темпа
 const BASE_TEMPO = 0.92; // Базовый темп игры за 1 кадр 60 Гц: движение, снаряды, частицы
 let TEMPO = BASE_TEMPO; // Темп текущего кадра = BASE_TEMPO * dtScale (одинаков на любой герцовке)
 let frameDt = 1; // Масштаб текущего кадра для покадровых таймеров и жизни эффектов
@@ -189,7 +189,7 @@ const SHIPS = [
   {
     id: "scout",
     name: "SCOUT MK-I",
-    role: "КЛАСС: ЛОВКОСТЬ",
+    role: "CLASS: AGILITY",
     spriteKey: "ship_scout",
     startWeapon: "blaster",
     price: 0,
@@ -208,7 +208,7 @@ const SHIPS = [
   {
     id: "titan",
     name: "TITAN AEGIS",
-    role: "КЛАСС: СИЛА",
+    role: "CLASS: STRENGTH",
     spriteKey: "ship_titan",
     startWeapon: "orbitals",
     price: 333,
@@ -227,7 +227,7 @@ const SHIPS = [
   {
     id: "stinger",
     name: "NEXUS X-9",
-    role: "КЛАСС: ИНТЕЛЛЕКТ",
+    role: "CLASS: INTELLECT",
     spriteKey: "ship_stinger",
     startWeapon: "vortex",
     price: 888,
@@ -246,9 +246,9 @@ const SHIPS = [
 ];
 
 const ATTR_META = {
-  agi: { icon: "»", label: "ЛОВКОСТЬ", cssClass: "attr-agi", color: "#2dd4bf" },
-  str: { icon: "⚔", label: "СИЛА", cssClass: "attr-str", color: "#f87171" },
-  int: { icon: "◈", label: "ИНТЕЛЛЕКТ", cssClass: "attr-int", color: "#c084fc" }
+  agi: { icon: "»", label: "AGILITY", cssClass: "attr-agi", color: "#2dd4bf" },
+  str: { icon: "⚔", label: "STRENGTH", cssClass: "attr-str", color: "#f87171" },
+  int: { icon: "◈", label: "INTELLECT", cssClass: "attr-int", color: "#c084fc" }
 };
 
 // Каталог из 17 активных видов оружия и 8 пассивных улучшений (разделены на Ловкость / Силу / Интеллект)
@@ -487,14 +487,14 @@ const UPGRADE_CATALOG = [
     upgradeDesc: "+12% шанс крит. урона (x2)"
   },
   {
-    id: "buff_regen",
+    id: "buff_vamp",
     kind: "buff",
     attr: "str",
-    name: "Авто-ремонт",
-    icon: "♻",
-    color: "#4ade80",
-    newDesc: "+1.5 HP/сек регенерация",
-    upgradeDesc: "+1.5 HP/сек регенерация"
+    name: "Вампиризм",
+    icon: "♥",
+    color: "#f43f5e",
+    newDesc: "+0.5% лечения от наносимого урона",
+    upgradeDesc: "+0.5% к вампиризму"
   },
   {
     id: "buff_greed",
@@ -523,8 +523,39 @@ const UPGRADE_CATALOG = [
     name: "Фазовый шифт",
     icon: "»»",
     color: "#38bdf8",
-    newDesc: "Открывает ШИФТ (двойной тап), КД 5с",
-    upgradeDesc: "КД шифта ниже, вплоть до 0.5с"
+    newDesc: "Открывает ШИФТ: двойной тап — рывок вперёд (КД 5с)",
+    upgradeDesc: "-КД шифта до 0.5с, +6% длина рывка"
+  },
+  // --- МГНОВЕННЫЕ БУСТЕРЫ (как дропы с поля боя, выпадают в слотах) ---
+  {
+    id: "boost_heal",
+    kind: "boost",
+    attr: "str",
+    name: "Аптечка",
+    icon: "✚",
+    color: "#4ade80",
+    newDesc: "Мгновенно +20 HP",
+    upgradeDesc: "Мгновенно +20 HP"
+  },
+  {
+    id: "boost_shield",
+    kind: "boost",
+    attr: "int",
+    name: "Энергощит",
+    icon: "⛨",
+    color: "#60a5fa",
+    newDesc: "Щит на 5 секунд",
+    upgradeDesc: "Щит на 5 секунд"
+  },
+  {
+    id: "boost_haste",
+    kind: "boost",
+    attr: "agi",
+    name: "Турбо-темп",
+    icon: "»",
+    color: "#38bdf8",
+    newDesc: "OVERDRIVE: +60% темп атаки на 5.5с",
+    upgradeDesc: "OVERDRIVE: +60% темп атаки на 5.5с"
   }
 ];
 
@@ -640,8 +671,9 @@ let lastRunNearMiss = false;
 let reviveNearMiss = false;
 let runElapsedMs = 0;       // Чистое боевое время забега (для плавного старта первые 90 сек и Path Proximity)
 let graceUntil = 0;         // Подушка эйфории после ULTRA/SPLASH (Candy Crush sawtooth)
-let splashBarStartScore = 0;// От какого счёта копится текущий заряд верхней перламутровой полосы
-let splashBarSpan = 144;    // Сколько очков нужно для полного заряда полосы SPLASH!
+let splashBarStartScore = 0;// От какого счёта копится текущий заряд верхней перламутровой поло
+let splashChargeExtra = 0;  // Бонусный заряд полосы за массовые убийства (3+ подряд)сы
+let splashBarSpan = 72;     // Сколько очков нужно для полного заряда полосы SPLASH!
 let screenShakeUntil = 0;   // Таймер медленной встряски экрана от SPLASH!
 let screenShakeAmp = 0;
 // Механика ШИФТА (двойной тап) и НИТРО (тап + второй тап с удержанием)
@@ -699,10 +731,10 @@ let player = {
   hasteMult: 1.0,
   magnetMult: 1.0,
   critChance: 0.0,
-  regenAmount: 0.0,
+  lifesteal: 0.0,
+  lifestealPool: 0.0,
   xpMult: 1.0,
   coinBonus: 0.0,
-  lastRegenTime: 0,
   weapons: { blaster: 1 },
   buffs: {}
 };
@@ -840,10 +872,47 @@ function drawEnemySprite(c, enemy, now) {
   const key = enemy.isBoss ? `boss_${enemy.bossType}` : `enemy_${enemy.type}`;
   if (hasSprite(key)) {
     drawImageWithSolidOutline(c, LOADED_IMAGES[key], key, enemy.size, "#ff2a4b", 2.5);
+    if (enemy.type === "basic" && enemy.eyeAngry) {
+      c.fillStyle = "rgba(239, 68, 68, 0.42)";
+      c.beginPath();
+      c.arc(0, 0, enemy.size * 0.72, 0, Math.PI * 2);
+      c.fill();
+    }
     return;
   }
 
   const s = enemy.size;
+  // «Глазастые» обычные враги: тёмное тело + большой глаз.
+  // У агро-особей (aggroEye) зрачок краснеет — они ускоряются в большом радиусе.
+  if (enemy.type === "basic") {
+    c.fillStyle = "#14532d";
+    c.strokeStyle = enemy.eyeAngry ? "#ef4444" : "#86efac";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(0, 0, s, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = "#f8fafc";
+    c.beginPath();
+    c.arc(0, -s * 0.05, s * 0.42, 0, Math.PI * 2);
+    c.fill();
+
+    const pupilR = enemy.eyeAngry ? s * 0.27 : s * 0.2;
+    c.fillStyle = enemy.eyeAngry ? "#dc2626" : "#0f172a";
+    c.beginPath();
+    c.arc(0, -s * 0.05, pupilR, 0, Math.PI * 2);
+    c.fill();
+    if (enemy.eyeAngry) {
+      c.strokeStyle = "rgba(239, 68, 68, 0.9)";
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(0, -s * 0.05, pupilR + 5, 0, Math.PI * 2);
+      c.stroke();
+    }
+    return;
+  }
+
   if (enemy.type === "comet") {
     // Перламутровая призовая звезда с мягким сиянием
     c.save();
@@ -1027,17 +1096,19 @@ function updateMenuUI() {
   actionBtn.className = "ship-action-btn";
   if (isSelected) {
     actionBtn.classList.add("selected");
-    actionBtn.textContent = "ВЫБРАН";
+    actionBtn.textContent = "SELECTED";
   } else if (isUnlocked) {
     actionBtn.classList.add("select");
-    actionBtn.textContent = "ВЫБРАТЬ";
+    actionBtn.textContent = "SELECT";
   } else if (saveData.coins >= ship.price) {
     actionBtn.classList.add("buy");
-    actionBtn.textContent = `КУПИТЬ ЗА ${ship.price} МОНЕТ`;
+    actionBtn.textContent = `BUY FOR ${ship.price} COINS`;
   } else {
     actionBtn.classList.add("locked");
-    actionBtn.textContent = `НУЖНО ${ship.price} МОНЕТ`;
+    actionBtn.textContent = `NEED ${ship.price} COINS`;
   }
+  // Иконки звука в меню/паузе всегда показывают реальное состояние
+  updateAudioToggleIcons();
 }
 
 function renderShipPreview() {
@@ -1123,7 +1194,6 @@ function renderPauseCyberCard() {
   const hasteEl = document.getElementById("pauseStatHaste");
   const armorEl = document.getElementById("pauseStatArmor");
   const skillsListEl = document.getElementById("pauseSkillsList");
-  const musicLbl = document.getElementById("pauseMusicLabel");
 
   if (shipNameEl) shipNameEl.textContent = ship.name;
   if (lvlEl) lvlEl.textContent = `LVL ${playerLevel}`;
@@ -1131,9 +1201,7 @@ function renderPauseCyberCard() {
   if (dmgEl) dmgEl.textContent = `x${(player.damage * player.dmgMult).toFixed(2)}`;
   if (hasteEl) hasteEl.textContent = `${Math.round(player.hasteMult * 100)}%`;
   if (armorEl) armorEl.textContent = `${Math.round(player.armor * 100)}%`;
-  if (musicLbl) musicLbl.textContent = bgMusic.paused ? "МУЗЫКА: ВЫКЛ" : "МУЗЫКА: ВКЛ";
-  const sfxLbl = document.getElementById("pauseSfxLabel");
-  if (sfxLbl) sfxLbl.textContent = sfxMuted ? "ЗВУКИ: ВЫКЛ" : "ЗВУКИ: ВКЛ";
+  updateAudioToggleIcons();
 
   if (pauseShipCtx) {
     pauseShipCtx.clearRect(0, 0, 130, 130);
@@ -1250,8 +1318,8 @@ function devRemoveUpgrade(item) {
       player.magnetMult = Math.max(1.0, player.magnetMult - 0.35 * lvl);
     } else if (item.id === "buff_crit") {
       player.critChance = Math.max(0, (player.critChance || 0) - 0.12 * lvl);
-    } else if (item.id === "buff_regen") {
-      player.regenAmount = Math.max(0, (player.regenAmount || 0) - (2.0 + 1.5 * (lvl - 1)));
+    } else if (item.id === "buff_vamp") {
+      player.lifesteal = Math.max(0, (player.lifesteal || 0) - 0.005 * lvl);
     } else if (item.id === "buff_greed") {
       player.xpMult = Math.max(1.0, (player.xpMult || 1.0) - 0.22 * lvl);
       player.coinBonus = Math.max(0, (player.coinBonus || 0) - 0.18 * lvl);
@@ -1260,7 +1328,7 @@ function devRemoveUpgrade(item) {
       player.nitroRechargeMult = Math.max(1.0, (player.nitroRechargeMult || 1.0) - 0.08 * lvl);
       nitroFuel = Math.min(nitroFuel, player.nitroMaxFuel);
     } else if (item.id === "buff_shift") {
-      player.shiftCooldownMs = getShiftCooldownForLevel(0);
+      player.shiftCooldownMs = getShiftCooldownForLevel(player.buffs.buff_shift || 0);
       player.shiftDistanceMult = Math.max(1.0, (player.shiftDistanceMult || 1.0) - 0.06 * lvl);
     }
   }
@@ -1325,8 +1393,9 @@ let recentKillTimestamps = [];
 let pendingSplashStrike = false;
 
 function calcXpForNextLevel(lvl) {
-  // Матрица уровней через числа 9, 7 и Золотое сечение (PHI = 1.618)
-  return Math.round(9 + (lvl - 1) * 7 + Math.pow(lvl - 1, PHI) * PHI);
+  // База 4: первый уровень падает за ~4 убийства (~15 сек) — мгновенный хук
+  // прокачки как в Vampire Survivors; дальше разгоняется через 7 и PHI = 1.618
+  return Math.round(4 + (lvl - 1) * 7 + Math.pow(lvl - 1, PHI) * PHI);
 }
 
 function getUpgradeCurrentLevel(id) {
@@ -1370,7 +1439,7 @@ function getDirectorMods(now) {
   if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
     goalTarget = RUN_STAR_MILESTONES[runStarsClaimed].score;
   }
-  const splashTargetScore = splashBarStartScore + splashBarSpan;
+  const splashTargetScore = splashBarStartScore + splashBarSpan - splashChargeExtra;
   if (splashTargetScore > score) goalTarget = Math.min(goalTarget, splashTargetScore);
   if (!activeBoss && nextBossScore > score) goalTarget = Math.min(goalTarget, nextBossScore);
   if (saveData.highScore > score) goalTarget = Math.min(goalTarget, saveData.highScore);
@@ -1405,6 +1474,11 @@ function maybeTriggerKillSlot(isBoss = false) {
   recentKillTimestamps = recentKillTimestamps.filter(t => now - t <= 1350);
   const streak = recentKillTimestamps.length;
 
+  // Массовые убийства (3+ за 1.35 сек) заметно ускоряют зарядку SPLASH-полосы
+  if (streak >= 3) {
+    splashChargeExtra += 0.9 + streak * 0.25;
+  }
+
   let chance = 0;
   if (isBoss) {
     chance = 0.24;
@@ -1436,7 +1510,7 @@ function maybeTriggerKillSlot(isBoss = false) {
 
 function makeCardInstance(baseItem, allowLockedUpgrade = true) {
   if (!baseItem) return null;
-  if (baseItem.kind === "buff") {
+  if (baseItem.kind === "buff" || baseItem.kind === "boost") {
     return { ...baseItem, isUpgradeCard: true, isLocked: false };
   }
   const hasWeapon = (player.weapons[baseItem.id] || 0) > 0;
@@ -1456,7 +1530,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
   const weaponsFull = ownedWeaponCount >= 6;
   const pool = UPGRADE_CATALOG.filter(u =>
     !(weaponsFull && u.kind === "weapon" && !(player.weapons[u.id] > 0)) &&
-    !(u.id === "buff_shift" && (player.buffs.buff_shift || 0) >= 7)
+    !(u.id === "buff_shift" && (player.buffs.buff_shift || 0) >= 6)
   );
   const pickRandom = (excludeIds = []) => {
     const filtered = pool.filter(u => !excludeIds.includes(u.id));
@@ -1515,7 +1589,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
 
   if (roll < ultraChance) {
     // При спасительной крутке предпочитаем карточки зачистки экрана и выживания
-    const CLUTCH_POOL = ["nova", "lightning", "shockwave", "orbital_strike", "cryo_pulse", "vortex", "buff_hp", "buff_defense", "buff_regen"];
+    const CLUTCH_POOL = ["nova", "lightning", "shockwave", "orbital_strike", "cryo_pulse", "vortex", "buff_hp", "buff_defense", "buff_vamp", "boost_heal", "boost_shield"];
     const narrowed = clutch ? pool.filter(u => CLUTCH_POOL.includes(u.id)) : pool;
     const base = narrowed.length ? narrowed[Math.floor(Math.random() * narrowed.length)] : pickRandom();
     const win = makeCardInstance(base, true);
@@ -1701,6 +1775,22 @@ function getShiftCooldownForLevel(lvl) {
 function applyUpgradeItem(item, levelsToGain = 1) {
   if (!item) return;
   for (let step = 0; step < levelsToGain; step++) {
+    if (item.kind === "boost") {
+      // Бустеры — мгновенный одноразовый эффект, уровень не хранится
+      const bNow = performance.now();
+      if (item.id === "boost_heal") {
+        player.hp = Math.min(player.maxHp, player.hp + 20);
+        addFloatingText(player.x, player.y - 30, "+20 HP", "#4ade80");
+      } else if (item.id === "boost_shield") {
+        player.shieldUntil = bNow + 5000;
+        addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
+      } else if (item.id === "boost_haste") {
+        player.overdriveUntil = bNow + 5500;
+        addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
+      }
+      playSfx("pickup_buff");
+      continue;
+    }
     if (item.kind === "weapon") {
       const prev = player.weapons[item.id] || 0;
       if (prev === 0) {
@@ -1730,8 +1820,9 @@ function applyUpgradeItem(item, levelsToGain = 1) {
         player.magnetMult += 0.35;
       } else if (item.id === "buff_crit") {
         player.critChance = Math.min(0.75, (player.critChance || 0) + 0.12);
-      } else if (item.id === "buff_regen") {
-        player.regenAmount = (player.regenAmount || 0) + (prev === 0 ? 2.0 : 1.5);
+      } else if (item.id === "buff_vamp") {
+        // Вампиризм: крошечное лечение от всего наносимого урона, качается медленно
+        player.lifesteal = (player.lifesteal || 0) + 0.005;
       } else if (item.id === "buff_greed") {
         player.xpMult = (player.xpMult || 1.0) + 0.22;
         player.coinBonus = (player.coinBonus || 0) + 0.18;
@@ -1741,8 +1832,8 @@ function applyUpgradeItem(item, levelsToGain = 1) {
         player.nitroRechargeMult = (player.nitroRechargeMult || 1.0) + 0.08;
         nitroFuel = Math.min(player.nitroMaxFuel, nitroFuel + 180);
       } else if (item.id === "buff_shift") {
-        // Шифт открывается в слотах: Lv.1 = 5.0с КД, далее убывает до 0.5с на Lv.7 (MAX)
-        player.shiftCooldownMs = getShiftCooldownForLevel(getUpgradeCurrentLevel(item.id));
+        // Шифт открывается этой карточкой: Lv.1 = КД 5.0с, Lv.7 = 0.5с
+        player.shiftCooldownMs = getShiftCooldownForLevel(prev + 1);
         player.shiftDistanceMult = (player.shiftDistanceMult || 1.0) + 0.06;
       }
     }
@@ -1750,7 +1841,8 @@ function applyUpgradeItem(item, levelsToGain = 1) {
 
   const newLvl = getUpgradeCurrentLevel(item.id);
   const prefix = levelsToGain > 1 ? "⚡ ULTRA X // " : "";
-  upgradeBanner = { text: `${prefix}${item.name.toUpperCase()} LV.${newLvl}!`, timer: 190 };
+  const lvlSuffix = item.kind === "boost" ? "!" : ` LV.${newLvl}!`;
+  upgradeBanner = { text: `${prefix}${item.name.toUpperCase()}${lvlSuffix}`, timer: 190 };
 }
 
 function resolveSlotSpinOutcome(now) {
@@ -2000,6 +2092,19 @@ function spawnParticles(x, y, color, count = 10) {
   }
 }
 
+// Вампиризм: копит крошечные доли лечения от урона и выдаёт целые HP,
+// когда накопится >= 1 — маленький, но заметный на длинной дистанции регресс
+function applyLifestealHeal(amount) {
+  const rate = player.lifesteal || 0;
+  if (rate <= 0 || amount <= 0 || player.hp >= player.maxHp) return;
+  player.lifestealPool = Math.min(50, (player.lifestealPool || 0) + amount * rate);
+  const heal = Math.floor(player.lifestealPool);
+  if (heal > 0) {
+    player.lifestealPool -= heal;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+  }
+}
+
 function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
   let finalDmg = dmg;
   if (player.critChance > 0 && Math.random() < player.critChance) {
@@ -2007,6 +2112,7 @@ function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
     hitColor = "#facc15";
   }
   enemy.health -= finalDmg;
+  applyLifestealHeal(finalDmg);
   spawnParticles(enemy.x, enemy.y, hitColor, 3);
   playSfx("hit");
 }
@@ -2019,13 +2125,14 @@ function getComboMult() {
 }
 
 function getSplashBarRatio() {
-  return Math.min(1, Math.max(0, (score - splashBarStartScore) / Math.max(1, splashBarSpan)));
+  return Math.min(1, Math.max(0, (score - splashBarStartScore + splashChargeExtra) / Math.max(1, splashBarSpan)));
 }
 
 function triggerTopBarSplash(now = performance.now()) {
   if (getSplashBarRatio() < 1) return false;
   splashBarStartScore = score;
-  splashBarSpan = Math.min(377, Math.round(splashBarSpan * 1.35));
+  splashChargeExtra = 0;
+  splashBarSpan = Math.min(188, Math.round(splashBarSpan * 1.35));
 
   playSfx("splash_bar");
   screenShakeUntil = now + 1150; // Медленная гидро-встряска экрана ~1.15 сек
@@ -2048,8 +2155,46 @@ function triggerTopBarSplash(now = performance.now()) {
     if (e.type === "comet") continue;
     const cut = e.maxHealth * (5 / 8);
     e.health -= cut;
+    // Вампиризм от сплэш-урона сильно приглушён (бьёт сразу по всей карте)
+    applyLifestealHeal(cut * 0.3);
     spawnParticles(e.x, e.y, "#67e8f9", 7);
     spawnParticles(e.x, e.y, "#f472b6", 6);
+  }
+  checkAndHandleDeadEnemies();
+  return true;
+}
+
+// ПОЛУ-СПЛЭШ на предпоследней стадии заряда (>= 50%):
+// слабее большого — бьёт только в радиусе ~полэкрана вокруг корабля
+function triggerHalfSplash(now = performance.now()) {
+  const ratio = getSplashBarRatio();
+  if (ratio < 0.5 || ratio >= 1) return false;
+  splashBarStartScore = score;
+  splashChargeExtra = 0;
+
+  playSfx("splash_bar");
+  screenShakeUntil = now + 420;
+  screenShakeAmp = 6;
+
+  activeBeams.push({
+    kind: "splash",
+    x: player.x,
+    y: player.y,
+    maxR: 560,
+    life: 55,
+    maxLife: 55
+  });
+  addFloatingText(player.x, player.y - 70, "SPLASH 1/2!", "#38bdf8");
+
+  const R = 560;
+  for (const e of enemies) {
+    if (e.type === "comet") continue;
+    if (Math.hypot(e.x - player.x, e.y - player.y) <= R + e.size) {
+      const cut = e.maxHealth * (e.isBoss ? 0.125 : 0.25);
+      e.health -= cut;
+      applyLifestealHeal(cut * 0.3);
+      spawnParticles(e.x, e.y, "#38bdf8", 5);
+    }
   }
   checkAndHandleDeadEnemies();
   return true;
@@ -2086,7 +2231,7 @@ function checkAndHandleDeadEnemies() {
       if (wasBoss) {
         activeBoss = null;
         nextBossScore = score + (bossCounter === 1 ? 233 : 377); // Шаги Фибоначчи: 233 и 377
-        addFloatingText(enemy.x, enemy.y, "БОСС ПОВЕРЖЕН!", "#fde047");
+        addFloatingText(enemy.x, enemy.y, "BOSS DOWN!", "#fde047");
         // Если это был босс с клонами — все его иллюзии рассыпаются вместе с ним
         for (let k = enemies.length - 1; k >= 0; k--) {
           if (k !== i && enemies[k] && enemies[k].isBossClone) {
@@ -2112,12 +2257,13 @@ function updatePlayerWeapons(now) {
   // 1. АВТО-БЛАСТЕР (blaster)
   if (player.weapons.blaster && nearest) {
     const lvl = player.weapons.blaster;
-    const cd = (player.fireCooldown * 1.8 * Math.pow(0.92, lvl - 1)) / totalHaste;
+    // 1 ур. — выстрел раз в ~2 сек, с каждым уровнем быстрее, потолок ~0.3 сек
+    const cd = Math.max(300, 1850 * Math.pow(0.78, lvl - 1)) / totalHaste;
     if (now - (weaponTimers.blaster || 0) >= cd) {
       weaponTimers.blaster = now;
       playSfx("shoot");
       const aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x) + (Math.random() - 0.5) * 0.05;
-      const dmg = baseDmg * (1 + (lvl - 1) * 0.3);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.3);
       for (let i = 0; i < 1; i++) {
         const offset = 0;
         bullets.push({
@@ -2137,10 +2283,11 @@ function updatePlayerWeapons(now) {
   // 2. ОРБИТАЛЬНЫЕ СФЕРЫ (orbitals) — постоянное вращение и контактный урон
   if (player.weapons.orbitals) {
     const lvl = player.weapons.orbitals;
-    const orbCount = Math.min(7, 1 + lvl);
+    const orbCount = Math.min(7, lvl); // 1 ур. = одна сфера
     const orbRadius = 115;
     const rotSpeed = 0.0028 + lvl * 0.00035;
-    const orbDmg = baseDmg * (0.85 + (lvl - 1) * 0.25);
+    // Сфера такой силы, что самый слабый враг гибнет за ~3 удара
+    const orbDmg = baseDmg * (0.45 + (lvl - 1) * 0.22);
 
     for (let k = 0; k < orbCount; k++) {
       const a = now * rotSpeed + (Math.PI * 2 * k) / orbCount;
@@ -2167,7 +2314,7 @@ function updatePlayerWeapons(now) {
       weaponTimers.rear_cannon = now;
       const backAngle = player.angle; // Противоположно носу (нос = player.angle + Math.PI)
       const rays = lvl >= 3 ? [-0.09, 0.09] : [0];
-      const dmg = baseDmg * (1.5 + (lvl - 1) * 0.35);
+      const dmg = baseDmg * (0.55 + (lvl - 1) * 0.35);
       for (const off of rays) {
         bullets.push({
           x: player.x,
@@ -2189,7 +2336,7 @@ function updatePlayerWeapons(now) {
     const cd = 2000 / totalHaste;
     if (now - (weaponTimers.missiles || 0) >= cd) {
       weaponTimers.missiles = now;
-      const dmg = baseDmg * (1.9 + (lvl - 1) * 0.65);
+      const dmg = baseDmg * (0.55 + (lvl - 1) * 0.65);
       const startAngle = player.angle + Math.PI + (Math.random() - 0.5) * 0.4;
       missiles.push({
         x: player.x,
@@ -2212,7 +2359,7 @@ function updatePlayerWeapons(now) {
     if (now - (weaponTimers.nova || 0) >= cd) {
       weaponTimers.nova = now;
       const count = 6 + lvl * 2;
-      const dmg = baseDmg * (1.1 + (lvl - 1) * 0.28);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.28);
       for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count;
         bullets.push({
@@ -2236,7 +2383,7 @@ function updatePlayerWeapons(now) {
     if (now - (weaponTimers.lightning || 0) >= cd) {
       weaponTimers.lightning = now;
       const bounces = 2 + lvl;
-      const dmg = baseDmg * (1.35 + (lvl - 1) * 0.35);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.35);
       const hitSet = new Set();
       const points = [{ x: player.x, y: player.y }];
       let curX = player.x;
@@ -2263,7 +2410,8 @@ function updatePlayerWeapons(now) {
   // 7. КОСМИЧЕСКИЕ МИНЫ (mines)
   if (player.weapons.mines) {
     const lvl = player.weapons.mines;
-    const cd = (2100 * Math.pow(0.9, lvl - 1)) / totalHaste;
+    // Старт редко (~4 сек), с прокачкой всё быстрее
+    const cd = (3900 * Math.pow(0.9, lvl - 1)) / totalHaste;
     if (now - (weaponTimers.mines || 0) >= cd) {
       weaponTimers.mines = now;
       mines.push({
@@ -2271,7 +2419,7 @@ function updatePlayerWeapons(now) {
         y: player.y,
         size: 18,
         aoeRadius: 110 + lvl * 12,
-        damage: baseDmg * (2.6 + (lvl - 1) * 0.75),
+        damage: baseDmg * (0.55 + (lvl - 1) * 0.75),
         life: 520
       });
     }
@@ -2284,7 +2432,7 @@ function updatePlayerWeapons(now) {
     if (now - (weaponTimers.shockwave || 0) >= cd) {
       weaponTimers.shockwave = now;
       const maxR = 195 + lvl * 22;
-      const dmg = baseDmg * (1.25 + (lvl - 1) * 0.32);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.32);
       const pushDist = 42 + lvl * 6;
 
       for (let i = 0; i < enemies.length; i++) {
@@ -2310,7 +2458,7 @@ function updatePlayerWeapons(now) {
       weaponTimers.shotgun = now;
       const aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
       const pellets = 4 + lvl;
-      const dmg = baseDmg * (0.75 + (lvl - 1) * 0.2);
+      const dmg = baseDmg * (0.45 + (lvl - 1) * 0.2);
       for (let i = 0; i < pellets; i++) {
         const off = (i - (pellets - 1) / 2) * 0.11 + (Math.random() - 0.5) * 0.04;
         bullets.push({
@@ -2341,7 +2489,7 @@ function updatePlayerWeapons(now) {
         const endX = player.x + Math.cos(angle) * beamLen;
         const endY = player.y + Math.sin(angle) * beamLen;
         const beamWidth = 22 + lvl * 3;
-        const dmg = baseDmg * (3.2 + (lvl - 1) * 0.95);
+        const dmg = baseDmg * (0.55 + (lvl - 1) * 0.95);
 
         const dirX = Math.cos(angle);
         const dirY = Math.sin(angle);
@@ -2381,10 +2529,12 @@ function updatePlayerWeapons(now) {
       plasmaZones.push({
         x: player.x,
         y: player.y,
-        radius: 34 + lvl * 5,
-        damage: baseDmg * (0.45 + (lvl - 1) * 0.15),
-        life: 230 + lvl * 24,
-        maxLife: 230 + lvl * 24,
+        radius: 26 + lvl * 7,
+        damage: baseDmg * (0.45 + (lvl - 1) * 0.22),
+        // На 1 ур. след короткий (~2.4 сек), с прокачкой тянется заметно дольше
+        life: 100 + lvl * 45,
+        maxLife: 100 + lvl * 45,
+        tick: 0,
         phase: Math.random() * Math.PI * 2
       });
     }
@@ -2398,7 +2548,7 @@ function updatePlayerWeapons(now) {
       weaponTimers.orbital_strike = now;
       const strikes = 1 + Math.floor((lvl - 1) / 2);
       const radius = 110 + lvl * 12;
-      const dmg = baseDmg * (2.5 + (lvl - 1) * 0.65);
+      const dmg = baseDmg * (0.55 + (lvl - 1) * 0.65);
 
       for (let s = 0; s < strikes; s++) {
         const target = enemies[Math.floor(Math.random() * enemies.length)];
@@ -2425,7 +2575,7 @@ function updatePlayerWeapons(now) {
       weaponTimers.boomerang = now;
       const count = 1 + Math.floor((lvl - 1) / 2);
       const baseA = Math.atan2(nearest.y - player.y, nearest.x - player.x);
-      const dmg = baseDmg * (1.35 + (lvl - 1) * 0.3);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.3);
       for (let i = 0; i < count; i++) {
         const a = baseA + (i - (count - 1) / 2) * 0.28;
         boomerangs.push({
@@ -2452,7 +2602,7 @@ function updatePlayerWeapons(now) {
     if (now - (weaponTimers.cryo_pulse || 0) >= cd) {
       weaponTimers.cryo_pulse = now;
       const maxR = 220 + lvl * 24;
-      const dmg = baseDmg * (1.05 + (lvl - 1) * 0.28);
+      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.28);
       const slowDur = 2600 + lvl * 350;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
@@ -2504,7 +2654,7 @@ function updatePlayerWeapons(now) {
         size: 20,
         fireInterval: Math.max(240, 560 - lvl * 45),
         lastShot: now,
-        damage: baseDmg * (0.85 + (lvl - 1) * 0.24),
+        damage: baseDmg * (0.5 + (lvl - 1) * 0.24),
         life,
         maxLife: life
       });
@@ -2525,18 +2675,10 @@ function updatePlayerWeapons(now) {
         vy: Math.sin(a) * 5.8 * ENEMY_SPEED_MULT,
         size: 10,
         bouncesLeft: 2 + lvl,
-        damage: baseDmg * (1.2 + (lvl - 1) * 0.26),
+        damage: baseDmg * (0.5 + (lvl - 1) * 0.26),
         lastHitEnemy: null,
         life: 210
       });
-    }
-  }
-
-  // Пассивный нано-ремонт (buff_regen)
-  if (player.regenAmount > 0 && now - (player.lastRegenTime || 0) >= 1200) {
-    player.lastRegenTime = now;
-    if (player.hp < player.maxHp) {
-      player.hp = Math.min(player.maxHp, player.hp + player.regenAmount);
     }
   }
 
@@ -2651,7 +2793,9 @@ function spawnSingleEnemy() {
       scoreValue: 2,
       coinChance: 0.48,
       coinAmount: 1,
-      shootInterval: 2000
+      // Редкие, но опасные заряды: пуля раз в ~5-6 сек с большим уроном
+      shootInterval: 5000 + getRandomInt(0, 1000),
+      lastShot: performance.now() - 2600
     });
   } else if (type === "kamikaze") {
     const hp = Math.round(2.2 * difficultyMult);
@@ -2679,7 +2823,9 @@ function spawnSingleEnemy() {
       scoreValue: 1,
       xpValue: 0.15,
       coinChance: 0.28,
-      coinAmount: 1
+      coinAmount: 1,
+      aggroEye: Math.random() < 0.4, // Часть «глазастых» агрится в большом радиусе
+      eyeAngry: false
     });
   }
 }
@@ -2700,7 +2846,7 @@ function spawnBoss() {
       type: "boss",
       isBoss: true,
       bossType: "overlord",
-      title: bossCounter > 3 ? `OVERLORD MK-${bossCounter}` : "БОСС: OVERLORD",
+      title: bossCounter > 3 ? `OVERLORD MK-${bossCounter}` : "BOSS: OVERLORD",
       size: 76,
       speed: 0.5 * ENEMY_SPEED_MULT,
       health: maxHp,
@@ -2720,7 +2866,7 @@ function spawnBoss() {
       type: "boss",
       isBoss: true,
       bossType: "destroyer",
-      title: bossCounter > 3 ? `DESTROYER MK-${bossCounter}` : "БОСС: DESTROYER",
+      title: bossCounter > 3 ? `DESTROYER MK-${bossCounter}` : "BOSS: DESTROYER",
       size: 86,
       speed: 0.55 * ENEMY_SPEED_MULT,
       health: maxHp,
@@ -2747,7 +2893,7 @@ function spawnBoss() {
       type: "boss",
       isBoss: true,
       bossType: "mirage",
-      title: bossCounter > 3 ? `MIRAGE MK-${bossCounter}` : "БОСС: MIRAGE",
+      title: bossCounter > 3 ? `MIRAGE MK-${bossCounter}` : "BOSS: MIRAGE",
       size: 80,
       speed: 0.58 * ENEMY_SPEED_MULT,
       health: maxHp,
@@ -2763,7 +2909,7 @@ function spawnBoss() {
 
   playSfx("boss_spawn");
   enemies.push(activeBoss);
-  upgradeBanner = { text: `ВНИМАНИЕ! ${activeBoss.title}`, timer: 180 };
+  upgradeBanner = { text: `WARNING! ${activeBoss.title}`, timer: 180 };
 }
 
 function updateBossBehavior(boss, now) {
@@ -2882,7 +3028,7 @@ function updateBossBehavior(boss, now) {
         playSfx("boss_clone");
         spawnParticles(boss.x, boss.y, "#67e8f9", 18);
         spawnParticles(boss.x, boss.y, "#f472b6", 14);
-        addFloatingText(boss.x, boss.y - 70, "ИЛЛЮЗИЯ!", "#67e8f9");
+        addFloatingText(boss.x, boss.y - 70, "ILLUSION!", "#67e8f9");
 
         // Клоны — точные копии босса MIRAGE (тот же размер и веер снарядов),
         // но спавнятся в рандомной точке карты и наносят 1/3 урона от оригинала
@@ -2915,9 +3061,9 @@ function updateBossBehavior(boss, now) {
             scoreValue: 3,
             coinChance: 0.85,
             coinAmount: 2,
-            shootInterval: 2000,
+            shootInterval: 4000,
             bulletDmgMult: 1 / 3,
-            lastShot: now - 700,
+            lastShot: now - 1400,
             moveAngle: Math.atan2(player.y - cy, player.x - cx),
             turnRate: 0.048
           });
@@ -2957,7 +3103,7 @@ function spawnEnemyDrops(enemy) {
       });
     }
     drops.push({ x: enemy.x, y: enemy.y, kind: "shield", size: 22, life: 720 });
-    addFloatingText(enemy.x, enemy.y - 20, "АМБРОЗИЯ!", "#f472b6");
+    addFloatingText(enemy.x, enemy.y - 20, "AMBROSIA!", "#f472b6");
     return;
   }
 
@@ -3016,7 +3162,7 @@ function damagePlayer(rawAmount, now) {
   if (now < player.shieldUntil) {
     player.shieldUntil = Math.max(now, player.shieldUntil - 1500);
     player.invulnUntil = now + 400;
-    addFloatingText(player.x, player.y - 45, "ЩИТ!", "#38bdf8");
+    addFloatingText(player.x, player.y - 45, "SHIELD!", "#38bdf8");
     return;
   }
 
@@ -3128,12 +3274,19 @@ function updateBulletsAndProjectiles(now) {
       plasmaZones.splice(i, 1);
       continue;
     }
-    if (pz.life % 14 === 0) {
+    // Тик урона по накопителю (life — дробный, %-остаток почти никогда не срабатывал)
+    pz.tick = (pz.tick || 0) - frameDt;
+    if (pz.tick <= 0) {
+      pz.tick = 14;
+      // Урон одного тика делится между всеми врагами, попавшими в зону следа
+      const hitList = [];
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j];
-        if (Math.hypot(e.x - pz.x, e.y - pz.y) <= pz.radius + e.size * 0.7) {
-          dealDamageToEnemy(e, pz.damage, "#4ade80");
-        }
+        if (Math.hypot(e.x - pz.x, e.y - pz.y) <= pz.radius + e.size * 0.7) hitList.push(e);
+      }
+      if (hitList.length > 0) {
+        const perHit = pz.damage / hitList.length;
+        for (const e of hitList) dealDamageToEnemy(e, perHit, "#3b82f6");
       }
     }
   }
@@ -3324,7 +3477,7 @@ function spawnPrizeComet(now) {
     moveAngle: 0,
     turnRate: 0
   });
-  addFloatingText(fromLeft ? 150 : GAME_WIDTH - 150, 300, "★ АМБРОЗИЯ ★", "#f472b6");
+  addFloatingText(fromLeft ? 150 : GAME_WIDTH - 150, 300, "★ AMBROSIA ★", "#f472b6");
 }
 
 function updateEnemies(now) {
@@ -3406,7 +3559,13 @@ function updateEnemies(now) {
       const spd = enemy.enraged ? enemy.speed * 1.75 : enemy.speed;
       steerEnemyWithLead(enemy, distance, spd, enemy.enraged ? 0.042 : 0.06);
     } else if (distance > 1) {
-      steerEnemyWithLead(enemy, distance, enemy.speed, enemy.turnRate || 0.052);
+      // «Глазастые»: агро-особи замечают игрока в большом радиусе — глаз краснеет,
+      // и они заметно быстрее начинают приближаться
+      if (enemy.aggroEye && !enemy.eyeAngry && distance < 560) {
+        enemy.eyeAngry = true;
+        spawnParticles(enemy.x, enemy.y, "#ef4444", 6);
+      }
+      steerEnemyWithLead(enemy, distance, enemy.speed * (enemy.eyeAngry ? 1.35 : 1), enemy.turnRate || 0.052);
     }
 
     // Проверка столкновения с игроком
@@ -3471,11 +3630,11 @@ function updateDrops(now) {
       } else if (d.kind === "overdrive") {
         player.overdriveUntil = now + 5500;
         playSfx("pickup_buff");
-        addFloatingText(player.x, player.y - 30, "УСКОРЕНИЕ АТАКИ!", "#38bdf8");
+        addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
       } else if (d.kind === "shield") {
         player.shieldUntil = now + 5000;
         playSfx("pickup_buff");
-        addFloatingText(player.x, player.y - 30, "ЭНЕРГОЩИТ!", "#60a5fa");
+        addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
       }
       drops.splice(i, 1);
     }
@@ -3547,16 +3706,17 @@ function drawZonesAndMines(now) {
     const fadeOut = Math.min(1, pz.life / 55);
     const breath = 0.88 + 0.12 * Math.sin(now * 0.004 + (pz.phase || 0));
     const r = pz.radius * (0.94 + 0.08 * Math.sin(now * 0.003 + (pz.phase || 0)));
-    ctx.globalAlpha = 0.68 * fadeIn * fadeOut * breath;
-    ctx.fillStyle = "rgba(74, 222, 128, 0.32)";
-    ctx.strokeStyle = "#4ade80";
+    ctx.globalAlpha = 0.6 * fadeIn * fadeOut * breath;
+    // Тусклый тёмно-синий шлейф: глубокая заливка + приглушённая синяя кромка
+    ctx.fillStyle = "rgba(30, 58, 138, 0.3)";
+    ctx.strokeStyle = "#1d4ed8";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(pz.x, pz.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(187, 247, 208, 0.45)";
+    ctx.fillStyle = "rgba(59, 130, 246, 0.3)";
     ctx.beginPath();
     ctx.arc(pz.x, pz.y, r * 0.45, 0, Math.PI * 2);
     ctx.fill();
@@ -3748,7 +3908,7 @@ function drawPlayerAndOrbitals(now) {
   // Отрисовка орбитальных сфер вокруг корабля
   if (player.weapons.orbitals) {
     const lvl = player.weapons.orbitals;
-    const orbCount = Math.min(7, 1 + lvl);
+    const orbCount = Math.min(7, lvl); // Сколько сфер дамажит — столько же и крутится
     const orbRadius = 115;
     const rotSpeed = 0.0028 + lvl * 0.00035;
 
@@ -4223,12 +4383,24 @@ function drawHUD(now) {
   const maxStarScore = RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
   const splashRatio = getSplashBarRatio();
   const splashReady = splashRatio >= 1;
-  const barH = splashReady ? 14 : 8;
+  const barH = splashReady ? 22 : 13;
 
-  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-  ctx.fillRect(starBarX, starBarY - barH / 2, starBarW, barH);
+  // Подсветка-пульс вокруг полосы — шкала должна быть заметной
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  ctx.fillRect(starBarX - 3, starBarY - barH / 2 - 3, starBarW + 6, barH + 6);
+  ctx.strokeStyle = "rgba(103, 232, 249, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(starBarX - 3, starBarY - barH / 2 - 3, starBarW + 6, barH + 6);
 
   if (splashReady) {
+    // Мерцающее перламутровое свечение вокруг полной полосы
+    const glowA = 0.3 + 0.22 * Math.sin((now || 0) * 0.012);
+    ctx.save();
+    ctx.globalAlpha = glowA;
+    ctx.fillStyle = "#f472b6";
+    ctx.fillRect(starBarX - 8, starBarY - barH / 2 - 8, starBarW + 16, barH + 16);
+    ctx.restore();
+
     // Перламутровая переливающаяся заливка, когда полоса полная и готова к нажатию
     const shift = 0.5 + 0.5 * Math.sin((now || 0) * 0.006);
     const pGrad = ctx.createLinearGradient(starBarX, starBarY, starBarX + starBarW, starBarY);
@@ -4238,7 +4410,7 @@ function drawHUD(now) {
     ctx.fillStyle = pGrad;
     ctx.fillRect(starBarX, starBarY - barH / 2, starBarW, barH);
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(starBarX - 1, starBarY - barH / 2 - 1, starBarW + 2, barH + 2);
   } else {
     const cGrad = ctx.createLinearGradient(starBarX, starBarY, starBarX + starBarW, starBarY);
@@ -4265,18 +4437,96 @@ function drawHUD(now) {
     }
   }
 
-  // Подпись «SPLASH!» под заполненной полосой — подсказывает, что по ней можно нажать
+  // Большая длинная кнопка странной ломаной хаотичной формы под заполненной полосой
   if (splashReady) {
-    const pulse = 0.72 + 0.28 * Math.sin((now || 0) * 0.01);
+    const btnX = starBarX - 34;
+    const btnW = starBarW + 68;
+    const btnY = starBarY + barH / 2 + 16;
+    const btnH = 54;
+    const pulse = 0.78 + 0.22 * Math.sin((now || 0) * 0.012);
+    const jagSeed = Math.floor((now || 0) / 150); // зубцы «передёргиваются» каждые ~150 мс
+
     ctx.save();
     ctx.globalAlpha = pulse;
-    ctx.font = "bold 24px Arial";
+    ctx.beginPath();
+    // Хаотичный ломаный контур: верх с зубцами, правый торец, низ с зубцами, левый торец
+    ctx.moveTo(btnX - 6, btnY + 6);
+    for (let i = 0; i <= 12; i++) {
+      const px = btnX + (i / 12) * btnW;
+      const py = btnY + (((i * 7 + jagSeed * 3) % 3) - 1) * 7;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(btnX + btnW + 8, btnY + btnH * 0.3);
+    ctx.lineTo(btnX + btnW + 3, btnY + btnH - 6);
+    for (let i = 12; i >= 0; i--) {
+      const px = btnX + (i / 12) * btnW;
+      const py = btnY + btnH + (((i * 11 + jagSeed * 5) % 3) - 1) * 7;
+      ctx.lineTo(px, py);
+    }
+    ctx.lineTo(btnX - 9, btnY + btnH * 0.62);
+    ctx.closePath();
+
+    const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY + btnH);
+    btnGrad.addColorStop(0, "rgba(14, 116, 144, 0.95)");
+    btnGrad.addColorStop(0.5, "rgba(190, 24, 93, 0.92)");
+    btnGrad.addColorStop(1, "rgba(8, 47, 73, 0.95)");
+    ctx.fillStyle = btnGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.font = "bold 36px Arial";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#67e8f9";
+    ctx.textBaseline = "middle";
     ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 4;
-    ctx.strokeText("✦ SPLASH! (НАЖМИ) ✦", starBarX + starBarW / 2, starBarY + 28);
-    ctx.fillText("✦ SPLASH! (НАЖМИ) ✦", starBarX + starBarW / 2, starBarY + 28);
+    ctx.lineWidth = 6;
+    ctx.strokeText("SPLASH!", btnX + btnW / 2, btnY + btnH / 2 + 1);
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillText("SPLASH!", btnX + btnW / 2, btnY + btnH / 2 + 1);
+    ctx.restore();
+  } else if (splashRatio >= 0.5) {
+    // Предпоследняя стадия заряда: компактная ломаная кнопка полу-сплэша (радиус ~полэкрана)
+    const hbX = starBarX + 18;
+    const hbW = starBarW - 36;
+    const hbY = starBarY + barH / 2 + 14;
+    const hbH = 38;
+    const pulse = 0.62 + 0.22 * Math.sin((now || 0) * 0.011);
+    const jagSeed = Math.floor((now || 0) / 160);
+
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.beginPath();
+    ctx.moveTo(hbX - 5, hbY + 5);
+    for (let i = 0; i <= 10; i++) {
+      ctx.lineTo(hbX + (i / 10) * hbW, hbY + (((i * 5 + jagSeed * 2) % 3) - 1) * 5);
+    }
+    ctx.lineTo(hbX + hbW + 6, hbY + hbH * 0.3);
+    ctx.lineTo(hbX + hbW + 2, hbY + hbH - 5);
+    for (let i = 10; i >= 0; i--) {
+      ctx.lineTo(hbX + (i / 10) * hbW, hbY + hbH + (((i * 8 + jagSeed * 4) % 3) - 1) * 5);
+    }
+    ctx.lineTo(hbX - 7, hbY + hbH * 0.62);
+    ctx.closePath();
+
+    const hbGrad = ctx.createLinearGradient(hbX, hbY, hbX + hbW, hbY + hbH);
+    hbGrad.addColorStop(0, "rgba(8, 51, 68, 0.92)");
+    hbGrad.addColorStop(0.5, "rgba(14, 116, 144, 0.9)");
+    hbGrad.addColorStop(1, "rgba(8, 51, 68, 0.92)");
+    ctx.fillStyle = hbGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#67e8f9";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.font = "bold 22px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 5;
+    ctx.strokeText("SPLASH 1/2", hbX + hbW / 2, hbY + hbH / 2 + 1);
+    ctx.fillStyle = "#a5f3fc";
+    ctx.fillText("SPLASH 1/2", hbX + hbW / 2, hbY + hbH / 2 + 1);
     ctx.restore();
   }
 
@@ -4291,20 +4541,31 @@ function drawHUD(now) {
     const comboColors = { 2: "#4ade80", 3: "#22d3ee", 5: "#c084fc", 8: "#f472b6", 13: "#fde047" };
     ctx.font = "bold 34px Arial";
     ctx.fillStyle = comboColors[comboMult] || "#4ade80";
-    ctx.fillText(`СЕРИЯ x${comboMult}`, 430, 92);
+    ctx.fillText(`COMBO x${comboMult}`, 430, 92);
   }
 
   ctx.font = "bold 30px Arial";
   ctx.fillStyle = "#ffd84d";
   ctx.fillText(`COINS: ${saveData.coins}`, 28, 130);
 
-  // 3. Значки собранного арсенала оружия
-  const weaponEntries = Object.entries(player.weapons);
+  // 3. Значки собранных навыков: оружие + пассивки (переносятся на 2-ю и 3-ю строку)
+  const skillEntries = [...Object.entries(player.weapons), ...Object.entries(player.buffs)];
   let slotX = 28;
-  const slotY = 148;
-  for (const [wId, wLvl] of weaponEntries) {
+  let slotY = 148;
+  for (const [wId, wLvl] of skillEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
-    if (!meta) continue;
+    if (!meta || meta.kind === "boost") continue;
+    if (slotX + 64 > GAME_WIDTH - 60) {
+      slotX = 28;
+      slotY += 60;
+    }
+    // У шифта: пока навык на перезарядке — иконка сереет и на ней ползёт зелёная полоска
+    const isShift = wId === "buff_shift";
+    const shiftRem = isShift ? Math.max(0, shiftReadyAt - now) : 0;
+    const shiftFrac = isShift ? 1 - Math.min(1, shiftRem / Math.max(1, player.shiftCooldownMs || 5000)) : 1;
+
+    ctx.save();
+    if (isShift && shiftRem > 0) ctx.globalAlpha = 0.42;
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.strokeStyle = meta.color;
     ctx.lineWidth = 2.5;
@@ -4318,7 +4579,16 @@ function drawHUD(now) {
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 16px Arial";
-    ctx.fillText(`Ур.${wLvl}`, slotX + 32, slotY + 46);
+    ctx.fillText(`Lv.${wLvl}`, slotX + 32, slotY + 46);
+    ctx.restore();
+
+    // Маленькая зелёная полоска перезарядки под иконкой шифта
+    if (isShift) {
+      ctx.fillStyle = "rgba(2, 6, 14, 0.95)";
+      ctx.fillRect(slotX + 5, slotY + 55, 54, 5);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillRect(slotX + 5, slotY + 55, 54 * shiftFrac, 5);
+    }
     slotX += 72;
   }
 
@@ -4329,56 +4599,16 @@ function drawHUD(now) {
   if (now < player.overdriveUntil) {
     const sec = ((player.overdriveUntil - now) / 1000).toFixed(1);
     ctx.fillStyle = "#38bdf8";
-    ctx.fillText(`УСКОРЕНИЕ АТАКИ: ${sec}с`, 28, buffY);
+    ctx.fillText(`FIRE RATE: ${sec}s`, 28, buffY);
     buffY += 32;
   }
   if (now < player.shieldUntil) {
     const sec = ((player.shieldUntil - now) / 1000).toFixed(1);
     ctx.fillStyle = "#60a5fa";
-    ctx.fillText(`ЭНЕРГОЩИТ: ${sec}с`, 28, buffY);
+    ctx.fillText(`SHIELD: ${sec}s`, 28, buffY);
   }
 
-  // 5. Мини-иконка КД ШИФТА слева по центру (блеклая, LOCK пока не выбит из слотов)
-  // + вертикальная лазерная полоска НИТРО слева внизу
-  const shiftUnlocked = (player.buffs.buff_shift || 0) > 0;
-  const shiftX = 48;
-  const shiftY = GAME_HEIGHT / 2;
-  const shiftR = 30;
-  const shiftCdTotal = player.shiftCooldownMs || 5000;
-  const shiftRem = Math.max(0, shiftReadyAt - now);
-  const shiftFrac = 1 - Math.min(1, shiftRem / shiftCdTotal);
-  const shiftReady = shiftRem <= 0;
-
-  ctx.save();
-  ctx.globalAlpha = !shiftUnlocked ? 0.22 : (shiftReady ? 0.55 : 0.38);
-  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.strokeStyle = shiftReady && shiftUnlocked ? "#38bdf8" : "rgba(148, 163, 184, 0.45)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(shiftX, shiftY, shiftR, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (shiftUnlocked && !shiftReady) {
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(shiftX, shiftY, shiftR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shiftFrac);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = shiftReady && shiftUnlocked ? "#67e8f9" : "#64748b";
-  ctx.font = "bold 24px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("»»", shiftX, shiftY);
-
-  ctx.font = "bold 15px Arial";
-  ctx.fillStyle = shiftReady && shiftUnlocked ? "#a5f3fc" : "#94a3b8";
-  const shiftLabel = !shiftUnlocked ? "LOCK" : shiftReady ? "SHIFT" : `${(shiftRem / 1000).toFixed(1)}с`;
-  ctx.fillText(shiftLabel, shiftX, shiftY + shiftR + 16);
-
-  // Вертикальная лазерная полоса НИТРО слева внизу (кислотно-зелёный -> сине-голубой)
+  // 5. Вертикальная лазерная полоса НИТРО слева внизу (кислотно-зелёный -> сине-голубой)
   const nBarX = 34;
   const nBarY = 1280;
   const nBarW = 16;
@@ -4481,10 +4711,10 @@ function applySelectedShipStats() {
   player.hasteMult = 1.0;
   player.magnetMult = ship.baseMagnet || 1.0;
   player.critChance = ship.baseCrit || 0.0;
-  player.regenAmount = 0.0;
+  player.lifesteal = 0.0;     // Доля урона, возвращаемая HP (вампиризм)
+  player.lifestealPool = 0.0; // Накопитель крошечных долей лечения
   player.xpMult = ship.baseXpMult || 1.0;
   player.coinBonus = 0.0;
-  player.lastRegenTime = 0;
   player.nitroMaxFuel = 750;        // Стартовый бак нитро всего ~0.75 сек
   player.nitroRechargeMult = 1.0;
   player.shiftCooldownMs = 5000;    // Шифт закрыт со старта (откроется карточкой)
@@ -4543,7 +4773,8 @@ function resetBattleState() {
   runElapsedMs = 0;
   graceUntil = 0;
   splashBarStartScore = 0;
-  splashBarSpan = 144;
+  splashChargeExtra = 0;
+  splashBarSpan = 72;
   screenShakeUntil = 0;
   screenShakeAmp = 0;
   shiftReadyAt = 0;
@@ -4634,18 +4865,18 @@ function triggerGameOver() {
   if (nearEl) {
     const targets = [];
     if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
-      targets.push({ gap: RUN_STAR_MILESTONES[runStarsClaimed].score - score, label: `до ★ ${runStarsClaimed + 1}-й звезды` });
+      targets.push({ gap: RUN_STAR_MILESTONES[runStarsClaimed].score - score, label: `to STAR #${runStarsClaimed + 1}` });
     }
     if (!activeBoss && nextBossScore > score) {
-      targets.push({ gap: nextBossScore - score, label: "до следующего БОССА" });
+      targets.push({ gap: nextBossScore - score, label: "to next BOSS" });
     }
     if (score < prevBest) {
-      targets.push({ gap: prevBest - score, label: "до твоего BEST" });
+      targets.push({ gap: prevBest - score, label: "to your BEST" });
     }
     const nearest = targets.filter(t => t.gap > 0).sort((a, b) => a.gap - b.gap)[0];
     nearEl.textContent = score >= prevBest && prevBest > 0
-      ? "Новый рекорд!"
-      : nearest ? `Ещё ${nearest.gap} оч. ${nearest.label}` : "";
+      ? "New record!"
+      : nearest ? `${nearest.gap} pts ${nearest.label}` : "";
   }
 
   // Режиссёр: смерть в преддверии цели — скидка на возрождение + слот «второе дыхание»,
@@ -4737,25 +4968,30 @@ function goHome() {
   updateMenuUI();
 }
 
-function toggleMusic() {
+// Единый источник правды для иконок звука: состояние картинок всегда
+// отражает реальное положение дел (музыка играет/нет, SFX включены/нет)
+function updateAudioToggleIcons() {
+  if (musicToggleImg) musicToggleImg.src = bgMusic.paused ? "off.png" : "on.png";
+  const sfxImg = document.getElementById("sfxToggleImg");
+  if (sfxImg) sfxImg.src = sfxMuted ? "off.png" : "on.png";
   const musicLbl = document.getElementById("pauseMusicLabel");
+  if (musicLbl) musicLbl.textContent = bgMusic.paused ? "MUSIC: OFF" : "MUSIC: ON";
+  const sfxLbl = document.getElementById("pauseSfxLabel");
+  if (sfxLbl) sfxLbl.textContent = sfxMuted ? "SFX: OFF" : "SFX: ON";
+}
+
+function toggleMusic() {
   if (bgMusic.paused) {
     bgMusic.play();
-    if (musicToggleImg) musicToggleImg.src = "on.png";
-    if (musicLbl) musicLbl.textContent = "МУЗЫКА: ВКЛ";
   } else {
     bgMusic.pause();
-    if (musicToggleImg) musicToggleImg.src = "off.png";
-    if (musicLbl) musicLbl.textContent = "МУЗЫКА: ВЫКЛ";
   }
+  updateAudioToggleIcons();
 }
 
 function toggleSfx() {
   sfxMuted = !sfxMuted;
-  const sfxLbl = document.getElementById("pauseSfxLabel");
-  const sfxImg = document.getElementById("sfxToggleImg");
-  if (sfxImg) sfxImg.src = sfxMuted ? "off.png" : "on.png";
-  if (sfxLbl) sfxLbl.textContent = sfxMuted ? "ЗВУКИ: ВЫКЛ" : "ЗВУКИ: ВКЛ";
+  updateAudioToggleIcons();
 }
 
 // Вся логика мира за один кадр. Движение масштабируется на dtScale
@@ -4981,7 +5217,7 @@ function pushMoveClickMarker() {
 }
 
 function triggerShiftDash(now) {
-  // Шифт открывается карточкой «Фазовый шифт» из слотов — до этого двойной тап ничего не делает
+  // Шифт — прокачиваемый навык: до выпадения карточки «Фазовый шифт» в слотах его нет
   if ((player.buffs.buff_shift || 0) <= 0) return;
   if (now < shiftReadyAt) return;
   shiftReadyAt = now + (player.shiftCooldownMs || 5000);
@@ -5006,10 +5242,12 @@ function handlePointerStart(clientX, clientY) {
   const now = performance.now();
   const pt = clientToCanvasCoords(clientX, clientY);
 
-  // 1) Клик по заполненной верхней перламутровой полосе SPLASH! (-5/8 HP всем + медленная встряска)
-  if (getSplashBarRatio() >= 1 && pt.x >= 400 && pt.x <= 745 && pt.y >= 8 && pt.y <= 95) {
-    triggerTopBarSplash(now);
-    return;
+  // 1) Клик по полосе SPLASH: полный заряд — большой удар по всей карте,
+  //    предпоследняя стадия (>=50%) — слабый полу-сплэш в радиусе ~полэкрана
+  const splashR = getSplashBarRatio();
+  if (pt.x >= 360 && pt.x <= 810 && pt.y >= 8 && pt.y <= 140) {
+    if (splashR >= 1 && triggerTopBarSplash(now)) return;
+    if (splashR >= 0.5 && triggerHalfSplash(now)) return;
   }
 
   isPointerDown = true;
