@@ -2263,7 +2263,8 @@ function updatePlayerWeapons(now) {
       weaponTimers.blaster = now;
       playSfx("shoot");
       const aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x) + (Math.random() - 0.5) * 0.05;
-      const dmg = baseDmg * (0.5 + (lvl - 1) * 0.3);
+      // Пуля бластера на 1 ур. снимает ~1/2 HP глазастика (2 попадания на слабого врага)
+      const dmg = baseDmg * (1 + (lvl - 1) * 0.3);
       for (let i = 0; i < 1; i++) {
         const offset = 0;
         bullets.push({
@@ -3316,7 +3317,10 @@ function updateBulletsAndProjectiles(now) {
       bm.x += (dx / d) * 6.8 * TEMPO;
       bm.y += (dy / d) * 6.8 * TEMPO;
     }
-    if (bm.life % 7 === 0) {
+    // Контактный урон бумеранга по накопителю тиков (~7 кадров)
+    bm.tick = (bm.tick || 0) - frameDt;
+    if (bm.tick <= 0) {
+      bm.tick = 7;
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j];
         if (Math.hypot(e.x - bm.x, e.y - bm.y) <= bm.size + e.size) {
@@ -3334,6 +3338,10 @@ function updateBulletsAndProjectiles(now) {
       vortexes.splice(i, 1);
       continue;
     }
+    // Тик урона по накопителю — вихрь и стягивает, и жжёт каждые ~16 кадров
+    vx.tick = (vx.tick || 0) - frameDt;
+    const doTick = vx.tick <= 0;
+    if (doTick) vx.tick = 16;
     for (let j = 0; j < enemies.length; j++) {
       const e = enemies[j];
       const dx = vx.x - e.x;
@@ -3344,7 +3352,7 @@ function updateBulletsAndProjectiles(now) {
           e.x += (dx / d) * vx.pullStrength;
           e.y += (dy / d) * vx.pullStrength;
         }
-        if (vx.life % 16 === 0) {
+        if (doTick) {
           dealDamageToEnemy(e, vx.damage, "#c084fc");
         }
       }
@@ -3491,7 +3499,9 @@ function updateEnemies(now) {
     // Каскадное уничтожение от SPLASH!-удара (в течение 2.5–3 секунд, с лутом, но без начисления XP)
     if (enemy.splashDoomTimer !== undefined) {
       enemy.splashDoomTimer -= frameDt;
-      if (enemy.splashDoomTimer % 6 === 0) {
+      enemy.splashSparkle = (enemy.splashSparkle || 0) - frameDt;
+      if (enemy.splashSparkle <= 0) {
+        enemy.splashSparkle = 6;
         spawnParticles(enemy.x, enemy.y, "#67e8f9", 2);
       }
       if (enemy.splashDoomTimer <= 0) {
