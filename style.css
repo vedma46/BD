@@ -1771,3 +1771,24 @@ html, body {
   display: none !important;
 }
 
+
+/* Стартовый экран: логотип и кнопки в 2 раза больше */
+#menuOverlay #logo {
+  width: 1040px;
+  top: 340px;
+}
+
+#menuOverlay .img-btn img {
+  width: 720px;
+}
+
+#menuOverlay #startButton {
+  top: 1240px;
+}
+
+#menuOverlay .corner-shop-btn {
+  top: 1580px;
+  font-size: 52px;
+  padding: 32px 76px;
+  border-radius: 40px;
+}

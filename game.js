@@ -698,6 +698,8 @@ const RUN_STAR_MILESTONES = [
   { score: 377, bonus: 21 },
   { score: 610, bonus: 34 }
 ];
+// Порог полу-сплэша BUMP! = позиция второй звезды на шкале (~62% заряда)
+const HALF_SPLASH_RATIO = RUN_STAR_MILESTONES[1].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
 let bgOffsetX = 0;
 let bgOffsetY = 0;
 let bgVelX = 0;
@@ -1248,13 +1250,33 @@ function openPause() {
   pauseOverlay.classList.remove("hidden");
 }
 
-function resumeGame() {
-  if (!isPaused) return;
-  const pausedFor = Math.max(0, performance.now() - pauseStartTime);
+// Время в паузе не «тикает»: сдвигаем все игровые таймеры на длительность паузы,
+// иначе оружие и враги стреляли бы сразу после резюма/закрытия слотов
+function shiftGameTimers(pausedFor) {
+  if (pausedFor <= 0) return;
   if (player.invulnUntil > pauseStartTime) player.invulnUntil += pausedFor;
   if (player.overdriveUntil > pauseStartTime) player.overdriveUntil += pausedFor;
   if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
   lastSpawnTime += pausedFor;
+  for (const k in weaponTimers) weaponTimers[k] += pausedFor;
+  for (const e of enemies) {
+    if (e.lastShot) e.lastShot += pausedFor;
+    if (e.lastOrbHit) e.lastOrbHit += pausedFor;
+    if (e.lastActionTime) e.lastActionTime += pausedFor;
+  }
+  if (shiftReadyAt > pauseStartTime) shiftReadyAt += pausedFor;
+  if (comboExpireAt > pauseStartTime) comboExpireAt += pausedFor;
+  if (graceUntil > pauseStartTime) graceUntil += pausedFor;
+  if (screenShakeUntil > pauseStartTime) screenShakeUntil += pausedFor;
+  if (nextCometAt > 0) nextCometAt += pausedFor;
+  if (nextWaveAt > 0) nextWaveAt += pausedFor;
+  if (lastWaveTick > 0) lastWaveTick += pausedFor;
+}
+
+function resumeGame() {
+  if (!isPaused) return;
+  const pausedFor = Math.max(0, performance.now() - pauseStartTime);
+  shiftGameTimers(pausedFor);
   isPointerDown = false;
   player.targetX = player.x;
   player.targetY = player.y;
@@ -1994,10 +2016,7 @@ function closeSlotModal() {
 
   const now = performance.now();
   const pausedFor = Math.max(0, now - pauseStartTime);
-  if (player.invulnUntil > pauseStartTime) player.invulnUntil += pausedFor;
-  if (player.overdriveUntil > pauseStartTime) player.overdriveUntil += pausedFor;
-  if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
-  lastSpawnTime += pausedFor;
+  shiftGameTimers(pausedFor);
 
   if (slotState.trigger === "levelup") {
     pendingLevelUps = Math.max(0, pendingLevelUps - 1);
@@ -2164,11 +2183,11 @@ function triggerTopBarSplash(now = performance.now()) {
   return true;
 }
 
-// ПОЛУ-СПЛЭШ на предпоследней стадии заряда (>= 50%):
+// BUMP! — полу-сплэш на стадии второй звезды шкалы (>= ~62% заряда):
 // слабее большого — бьёт только в радиусе ~полэкрана вокруг корабля
 function triggerHalfSplash(now = performance.now()) {
   const ratio = getSplashBarRatio();
-  if (ratio < 0.5 || ratio >= 1) return false;
+  if (ratio < HALF_SPLASH_RATIO || ratio >= 1) return false;
   splashBarStartScore = score;
   splashChargeExtra = 0;
 
@@ -2184,7 +2203,7 @@ function triggerHalfSplash(now = performance.now()) {
     life: 55,
     maxLife: 55
   });
-  addFloatingText(player.x, player.y - 70, "SPLASH 1/2!", "#38bdf8");
+  addFloatingText(player.x, player.y - 70, "BUMP!", "#38bdf8");
 
   const R = 560;
   for (const e of enemies) {
@@ -4495,8 +4514,8 @@ function drawHUD(now) {
     ctx.fillStyle = "#fef9c3";
     ctx.fillText("SPLASH!", btnX + btnW / 2, btnY + btnH / 2 + 1);
     ctx.restore();
-  } else if (splashRatio >= 0.5) {
-    // Предпоследняя стадия заряда: компактная ломаная кнопка полу-сплэша (радиус ~полэкрана)
+  } else if (splashRatio >= HALF_SPLASH_RATIO) {
+    // Стадия второй звезды: компактная ломаная кнопка полу-сплэша BUMP! (радиус ~полэкрана)
     const hbX = starBarX + 18;
     const hbW = starBarW - 36;
     const hbY = starBarY + barH / 2 + 14;
@@ -4534,9 +4553,9 @@ function drawHUD(now) {
     ctx.textBaseline = "middle";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 5;
-    ctx.strokeText("SPLASH 1/2", hbX + hbW / 2, hbY + hbH / 2 + 1);
+    ctx.strokeText("BUMP!", hbX + hbW / 2, hbY + hbH / 2 + 1);
     ctx.fillStyle = "#a5f3fc";
-    ctx.fillText("SPLASH 1/2", hbX + hbW / 2, hbY + hbH / 2 + 1);
+    ctx.fillText("BUMP!", hbX + hbW / 2, hbY + hbH / 2 + 1);
     ctx.restore();
   }
 
@@ -5253,11 +5272,11 @@ function handlePointerStart(clientX, clientY) {
   const pt = clientToCanvasCoords(clientX, clientY);
 
   // 1) Клик по полосе SPLASH: полный заряд — большой удар по всей карте,
-  //    предпоследняя стадия (>=50%) — слабый полу-сплэш в радиусе ~полэкрана
+  //    стадия второй звезды (>=~62%) — слабый BUMP! в радиусе ~полэкрана
   const splashR = getSplashBarRatio();
   if (pt.x >= 360 && pt.x <= 810 && pt.y >= 8 && pt.y <= 140) {
     if (splashR >= 1 && triggerTopBarSplash(now)) return;
-    if (splashR >= 0.5 && triggerHalfSplash(now)) return;
+    if (splashR >= HALF_SPLASH_RATIO && triggerHalfSplash(now)) return;
   }
 
   isPointerDown = true;
