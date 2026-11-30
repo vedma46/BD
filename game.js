@@ -22,6 +22,7 @@ const SPRITES_CONFIG = {
   // Боссы
   boss_overlord: null,
   boss_destroyer: null,
+  boss_mirage: null,
 
   // Дропы и монеты
   coin: null,
@@ -42,6 +43,137 @@ for (const [key, src] of Object.entries(SPRITES_CONFIG)) {
 function hasSprite(key) {
   const img = LOADED_IMAGES[key];
   return Boolean(img && img.complete && img.naturalWidth > 0);
+}
+
+// ============================================================================
+// 1.5. РЕЕСТР ЗВУКОВ (водяной всплеск + перламутровое мерцание + пиксель-нотка)
+// Чтобы вставить свой звук, просто укажи путь вместо null, например: shoot: "sfx_shoot.mp3"
+// Пока стоит null — играет встроенный процедурный синтезатор Web Audio.
+// ============================================================================
+const SFX_FILES = {
+  shoot: null,        // Выстрел корабля (тихая пиксель-капля)
+  hit: null,          // Попадание / лопнувший пузырёк
+  pickup_star: null,  // Сбор звезды-амброзии (перламутровый перелив)
+  pickup_buff: null,  // Сбор аптечки / щита / ускорения
+  splash_bar: null,   // Большой SPLASH!-всплеск по верхней полосе (-5/8 HP)
+  shift_dash: null,   // Двойной тап — гидро-рывок (шифт)
+  nitro_start: null,  // Зажатие нитро-тяги
+  slot_tick: null,    // Щелчок барабана слотов
+  slot_ultra: null,   // Выпадение ULTRA X / SPLASH в слотах
+  boss_spawn: null,   // Появление босса
+  boss_clone: null    // Раздвоение 3-го босса MIRAGE
+};
+
+const LOADED_SFX = {};
+for (const [key, src] of Object.entries(SFX_FILES)) {
+  if (src) {
+    const a = new Audio(src);
+    a.preload = "auto";
+    LOADED_SFX[key] = a;
+  }
+}
+
+let sfxCtx = null;
+let sfxMuted = false;
+const sfxLastPlayed = {};
+
+function getSfxContext() {
+  if (!sfxCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) sfxCtx = new AC();
+  }
+  if (sfxCtx && sfxCtx.state === "suspended") {
+    sfxCtx.resume().catch(() => {});
+  }
+  return sfxCtx;
+}
+
+function playSfx(key) {
+  if (sfxMuted) return;
+  const now = performance.now();
+  const minGap = key === "shoot" ? 95 : key === "hit" ? 55 : key === "slot_tick" ? 45 : 30;
+  if (now - (sfxLastPlayed[key] || 0) < minGap) return;
+  sfxLastPlayed[key] = now;
+
+  // 1) Если пользователь подложил свой аудиофайл в SFX_FILES — играем его
+  const custom = LOADED_SFX[key];
+  if (custom) {
+    try {
+      const clone = custom.cloneNode();
+      clone.volume = key === "shoot" ? 0.5 : 0.9;
+      clone.play().catch(() => {});
+    } catch (_) {}
+    return;
+  }
+
+  // 2) Встроенный синтезатор: водяные капли + перламутровый перелив + 8-бит кристалл
+  const ac = getSfxContext();
+  if (!ac) return;
+  const t0 = ac.currentTime;
+
+  const tone = (freqStart, freqEnd, dur, type = "sine", vol = 0.08, delay = 0) => {
+    dur *= 1.8;                     // звуки заметно протяжнее
+    delay *= 1.2;
+    vol = Math.min(0.3, vol * 1.9); // и гораздо громче
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0 + delay);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t0 + delay + dur);
+    }
+    gain.gain.setValueAtTime(0.0001, t0 + delay);
+    gain.gain.linearRampToValueAtTime(vol, t0 + delay + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0 + delay);
+    osc.stop(t0 + delay + dur + 0.01);
+  };
+
+  if (key === "shoot") {
+    // Мягкая пиксель-капля
+    tone(520, 880, 0.045, "triangle", 0.032, 0);
+  } else if (key === "hit") {
+    // Лопнувший водяной пузырёк
+    tone(260, 590, 0.055, "sine", 0.045, 0);
+  } else if (key === "pickup_star") {
+    // Перламутровое мерцание (два хрустальных колокольчика + капля)
+    tone(587, 880, 0.09, "sine", 0.07, 0);
+    tone(880, 1318, 0.13, "triangle", 0.065, 0.045);
+    tone(1318, 1760, 0.15, "sine", 0.05, 0.09);
+  } else if (key === "pickup_buff") {
+    tone(440, 660, 0.1, "triangle", 0.075, 0);
+    tone(660, 990, 0.14, "sine", 0.07, 0.06);
+  } else if (key === "shift_dash") {
+    // Гидро-рывок: упругий всплеск воды вперёд + пиксельный свист
+    tone(190, 640, 0.14, "sine", 0.11, 0);
+    tone(640, 320, 0.16, "triangle", 0.07, 0.06);
+    tone(980, 1480, 0.11, "sine", 0.045, 0.04);
+  } else if (key === "nitro_start") {
+    // Включение кислотно-голубого нитро
+    tone(240, 520, 0.18, "sawtooth", 0.045, 0);
+    tone(520, 1040, 0.22, "triangle", 0.06, 0.05);
+  } else if (key === "splash_bar") {
+    // Глубокий водный всплеск + перламутровый аккорд по всему экрану
+    tone(110, 420, 0.28, "sine", 0.14, 0);
+    tone(420, 160, 0.38, "triangle", 0.11, 0.12);
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    chord.forEach((f, idx) => tone(f, f * 1.06, 0.32, "sine", 0.055, 0.05 + idx * 0.045));
+  } else if (key === "slot_tick") {
+    tone(740, 920, 0.035, "square", 0.025, 0);
+  } else if (key === "slot_ultra") {
+    const notes = [587.33, 739.99, 880, 1174.66, 1479.98];
+    notes.forEach((f, idx) => tone(f, f * 1.12, 0.22, "triangle", 0.07, idx * 0.055));
+  } else if (key === "boss_spawn") {
+    tone(165, 92, 0.35, "sawtooth", 0.09, 0);
+    tone(220, 110, 0.4, "triangle", 0.08, 0.12);
+  } else if (key === "boss_clone") {
+    // Зеркально-водное раздвоение босса MIRAGE
+    tone(330, 660, 0.16, "sine", 0.09, 0);
+    tone(495, 990, 0.18, "triangle", 0.08, 0.06);
+    tone(660, 1320, 0.2, "sine", 0.07, 0.12);
+  }
 }
 
 // ============================================================================
@@ -373,6 +505,26 @@ const UPGRADE_CATALOG = [
     color: "#fbbf24",
     newDesc: "+22% к опыту, +18% шанс COINS",
     upgradeDesc: "+22% к опыту, +18% шанс COINS"
+  },
+  {
+    id: "buff_nitro",
+    kind: "buff",
+    attr: "agi",
+    name: "Нитро-бак",
+    icon: "⚡",
+    color: "#a3e635",
+    newDesc: "+12% запас нитро, +8% заряд",
+    upgradeDesc: "+12% запас нитро, +8% заряд"
+  },
+  {
+    id: "buff_shift",
+    kind: "buff",
+    attr: "agi",
+    name: "Фазовый шифт",
+    icon: "»»",
+    color: "#38bdf8",
+    newDesc: "-7% КД шифта, +6% рывок",
+    upgradeDesc: "-7% КД шифта, +6% рывок"
   }
 ];
 
@@ -486,6 +638,22 @@ let lastHarderTarget = -1;
 let nextRunBoostUntil = 0;
 let lastRunNearMiss = false;
 let reviveNearMiss = false;
+let runElapsedMs = 0;       // Чистое боевое время забега (для плавного старта первые 90 сек и Path Proximity)
+let graceUntil = 0;         // Подушка эйфории после ULTRA/SPLASH (Candy Crush sawtooth)
+let splashBarStartScore = 0;// От какого счёта копится текущий заряд верхней перламутровой полосы
+let splashBarSpan = 144;    // Сколько очков нужно для полного заряда полосы SPLASH!
+let screenShakeUntil = 0;   // Таймер медленной встряски экрана от SPLASH!
+let screenShakeAmp = 0;
+// Механика ШИФТА (двойной тап) и НИТРО (тап + второй тап с удержанием)
+let shiftReadyAt = 0;
+let shiftDashVx = 0;
+let shiftDashVy = 0;
+let shiftDashTimer = 0;
+let nitroFuel = 1500;       // Текущий запас нитро в мс (база 1.5 сек)
+let nitroActive = false;
+let lastTapAt = 0;
+let lastTapX = 0;
+let lastTapY = 0;
 const COMBO_TIERS = [
   { kills: 55, mult: 13 },
   { kills: 34, mult: 8 },
@@ -686,7 +854,10 @@ function drawEnemySprite(c, enemy, now) {
     return;
   }
 
-  if (enemy.isBoss) {
+  if (enemy.isBoss || enemy.isBossClone) {
+    if (enemy.isBossClone) {
+      c.globalAlpha = 0.52 + 0.22 * Math.sin((now || 0) * 0.012);
+    }
     if (enemy.bossType === "overlord") {
       c.fillStyle = "#7f1d1d";
       c.strokeStyle = "#ff2a4b";
@@ -702,6 +873,23 @@ function drawEnemySprite(c, enemy, now) {
       c.fillStyle = "#fde047";
       c.beginPath();
       c.arc(0, 0, s * 0.24, 0, Math.PI * 2);
+      c.fill();
+    } else if (enemy.bossType === "mirage") {
+      // 3-й босс MIRAGE (и его клоны): бирюзово-перламутровая зеркальная призма
+      c.strokeStyle = "#67e8f9";
+      c.lineWidth = 4;
+      drawRegularPolygon(c, 0, 0, s * 0.98, 5, (now || 0) * 0.0022);
+      c.stroke();
+
+      c.fillStyle = enemy.isBossClone ? "rgba(13, 148, 136, 0.65)" : "#0f766e";
+      c.strokeStyle = "#f472b6";
+      c.lineWidth = 4;
+      drawRegularPolygon(c, 0, 0, s * 0.78, 5, -(now || 0) * 0.003);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = "#a5f3fc";
+      drawRegularPolygon(c, 0, 0, s * 0.36, 3, (now || 0) * 0.005);
       c.fill();
     } else {
       c.strokeStyle = "#e879f9";
@@ -944,6 +1132,8 @@ function renderPauseCyberCard() {
   if (hasteEl) hasteEl.textContent = `${Math.round(player.hasteMult * 100)}%`;
   if (armorEl) armorEl.textContent = `${Math.round(player.armor * 100)}%`;
   if (musicLbl) musicLbl.textContent = bgMusic.paused ? "МУЗЫКА: ВЫКЛ" : "МУЗЫКА: ВКЛ";
+  const sfxLbl = document.getElementById("pauseSfxLabel");
+  if (sfxLbl) sfxLbl.textContent = sfxMuted ? "ЗВУКИ: ВЫКЛ" : "ЗВУКИ: ВКЛ";
 
   if (pauseShipCtx) {
     pauseShipCtx.clearRect(0, 0, 130, 130);
@@ -1065,6 +1255,13 @@ function devRemoveUpgrade(item) {
     } else if (item.id === "buff_greed") {
       player.xpMult = Math.max(1.0, (player.xpMult || 1.0) - 0.22 * lvl);
       player.coinBonus = Math.max(0, (player.coinBonus || 0) - 0.18 * lvl);
+    } else if (item.id === "buff_nitro") {
+      player.nitroMaxFuel = Math.max(1500, Math.round((player.nitroMaxFuel || 1500) / Math.pow(1.12, lvl)));
+      player.nitroRechargeMult = Math.max(1.0, (player.nitroRechargeMult || 1.0) - 0.08 * lvl);
+      nitroFuel = Math.min(nitroFuel, player.nitroMaxFuel);
+    } else if (item.id === "buff_shift") {
+      player.shiftCooldownMs = Math.min(2000, Math.round((player.shiftCooldownMs || 2000) / Math.pow(0.93, lvl)));
+      player.shiftDistanceMult = Math.max(1.0, (player.shiftDistanceMult || 1.0) - 0.06 * lvl);
     }
   }
 }
@@ -1079,6 +1276,14 @@ function devToggleUpgrade(id) {
   }
   renderDevPanel();
   renderPauseCyberCard();
+}
+
+function devAddCoins() {
+  saveData.coins += 333;
+  saveProgress();
+  updateMenuUI();
+  renderPauseCyberCard();
+  playSfx("pickup_star");
 }
 
 function renderDevPanel() {
@@ -1147,8 +1352,8 @@ function addPlayerXp(amount, allowModalOpen = true) {
   }
 }
 
-// Единая точка «режиссёра»: считает пульс забега (HP, давление, близость к цели)
-// и возвращает модификаторы для слотов, дропов и спавна. Ничего не рисует и не меняет.
+// Единая точка «режиссёра» (Candy Crush Path Proximity + Sawtooth DDA):
+// считает пульс забега (HP, давление, близость к цели, отставание от темпа, подушку эйфории)
 function getDirectorMods(now) {
   const hpRatio = player.maxHp > 0 ? player.hp / player.maxHp : 0;
   let enemiesNear = 0;
@@ -1160,15 +1365,22 @@ function getDirectorMods(now) {
   }
   if (activeBoss) totalEnemies += 4;
 
-  // Ближайшая цель забега: следующая звезда, следующий босс или личный рекорд
+  // Ближайшая цель забега: следующая звезда, следующий босс, заряд SPLASH-полосы или личный рекорд
   let goalTarget = Infinity;
   if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
     goalTarget = RUN_STAR_MILESTONES[runStarsClaimed].score;
   }
+  const splashTargetScore = splashBarStartScore + splashBarSpan;
+  if (splashTargetScore > score) goalTarget = Math.min(goalTarget, splashTargetScore);
   if (!activeBoss && nextBossScore > score) goalTarget = Math.min(goalTarget, nextBossScore);
   if (saveData.highScore > score) goalTarget = Math.min(goalTarget, saveData.highScore);
   const goalGap = goalTarget === Infinity ? Infinity : goalTarget - score;
-  const nearGoal = goalGap > 0 && goalGap <= Math.max(28, goalTarget * 0.16);
+  const nearGoal = goalGap > 0 && goalGap <= Math.max(24, goalTarget * 0.14);
+
+  // Path Proximity по времени: ожидаемый темп набора очков против реального
+  const expectedScore = (runElapsedMs / 1000) * 1.4;
+  const behindPace = runElapsedMs > 35000 && score < expectedScore * 0.72;
+  const inGrace = now < graceUntil;
 
   return {
     hpRatio,
@@ -1177,9 +1389,11 @@ function getDirectorMods(now) {
     goalTarget,
     goalGap,
     nearGoal,
-    drowning: hpRatio <= 0.3 && (enemiesNear >= 5 || totalEnemies >= 16),
-    lowHp: hpRatio <= 0.45,
-    bored: hpRatio >= 0.85 && now - lastDamageTime > 15000 && score >= 120
+    behindPace,
+    inGrace,
+    drowning: hpRatio <= 0.32 && (enemiesNear >= 4 || totalEnemies >= 14),
+    lowHp: hpRatio <= 0.48,
+    bored: !inGrace && hpRatio >= 0.85 && now - lastDamageTime > 15000 && score >= 140
   };
 }
 
@@ -1202,16 +1416,20 @@ function maybeTriggerKillSlot(isBoss = false) {
     chance = 0.022; // Очень редко при одиночных убийствах
   }
 
-  // Режиссёр: «чудо на последнем издыхании», подталкивание у цели, бонус отыгрыша
+  // Режиссёр: «чудо на последнем издыхании», подталкивание при отставании/у цели, бонус отыгрыша
   const mods = getDirectorMods(now);
-  const clutch = !isBoss && mods.drowning && now - lastClutchTime > 45000;
-  if (clutch) chance = Math.max(chance, 0.55);
+  const clutch = !isBoss && mods.drowning && now - lastClutchTime > 42000;
+  if (clutch) chance = Math.max(chance, 0.58);
   if (mods.nearGoal && mods.lowHp) chance *= 1.5;
+  if (mods.behindPace) chance *= 1.35;
   if (now < nextRunBoostUntil) chance *= 1.8;
 
   if (Math.random() < chance) {
     recentKillTimestamps = [];
-    if (clutch) clutchPending = true; // Следующая крутка этого слота — спасительная
+    if (clutch) {
+      clutchPending = true; // Следующая крутка этого слота — спасительная
+      lastClutchTime = now;
+    }
     openLevelUpModal("kill");
   }
 }
@@ -1502,6 +1720,15 @@ function applyUpgradeItem(item, levelsToGain = 1) {
       } else if (item.id === "buff_greed") {
         player.xpMult = (player.xpMult || 1.0) + 0.22;
         player.coinBonus = (player.coinBonus || 0) + 0.18;
+      } else if (item.id === "buff_nitro") {
+        // Медленная прогрессия нитро: +12% к баку и +8% к скорости восстановления
+        player.nitroMaxFuel = Math.round((player.nitroMaxFuel || 1500) * 1.12);
+        player.nitroRechargeMult = (player.nitroRechargeMult || 1.0) + 0.08;
+        nitroFuel = Math.min(player.nitroMaxFuel, nitroFuel + 180);
+      } else if (item.id === "buff_shift") {
+        // Медленная прогрессия шифта: -7% к КД (не ниже 950 мс) и +6% к дальности
+        player.shiftCooldownMs = Math.max(950, Math.round((player.shiftCooldownMs || 2000) * 0.93));
+        player.shiftDistanceMult = (player.shiftDistanceMult || 1.0) + 0.06;
       }
     }
   }
@@ -1538,6 +1765,8 @@ function resolveSlotSpinOutcome(now) {
   // Pity-таймер: ULTRA или тройные цифры сбрасывают «засуху», промахи её наращивают
   if (slotState.outcome === "ultra" || isDigitTriple) {
     drySpins = 0;
+    graceUntil = now + 6500; // Подушка эйфории Candy Crush: 6.5 сек после чуда спавн мягче
+    playSfx("slot_ultra");
   } else {
     drySpins++;
   }
@@ -1624,6 +1853,7 @@ function updateSlotMachine(now) {
           const colorIdx = (Math.floor(now / stepMs) + i * 2) % SPIN_PALETTE.length;
           setSlotColumnColor(i, isCalmLvlUp ? "#64748b" : SPIN_PALETTE[colorIdx], false, false, false);
           updateSlotReelDOM(i, rnd, rndDigit, "spinning", "");
+          if (i === 1) playSfx("slot_tick");
         }
       }
     }
@@ -1763,6 +1993,7 @@ function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
   }
   enemy.health -= finalDmg;
   spawnParticles(enemy.x, enemy.y, hitColor, 3);
+  playSfx("hit");
 }
 
 function getComboMult() {
@@ -1772,6 +2003,43 @@ function getComboMult() {
   return 1;
 }
 
+function getSplashBarRatio() {
+  return Math.min(1, Math.max(0, (score - splashBarStartScore) / Math.max(1, splashBarSpan)));
+}
+
+function triggerTopBarSplash(now = performance.now()) {
+  if (getSplashBarRatio() < 1) return false;
+  splashBarStartScore = score;
+  splashBarSpan = Math.min(377, Math.round(splashBarSpan * 1.35));
+
+  playSfx("splash_bar");
+  screenShakeUntil = now + 1150; // Медленная гидро-встряска экрана ~1.15 сек
+  screenShakeAmp = 14;
+  graceUntil = Math.max(graceUntil, now + 5500);
+
+  activeBeams.push({
+    kind: "splash",
+    x: player.x,
+    y: player.y,
+    maxR: 1350,
+    life: 110,
+    maxLife: 110
+  });
+  addFloatingText(player.x, player.y - 75, "SPLASH! -5/8 HP", "#67e8f9");
+
+  // Отнимаем ровно 5/8 максимального HP у всех врагов на экране
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e.type === "comet") continue;
+    const cut = e.maxHealth * (5 / 8);
+    e.health -= cut;
+    spawnParticles(e.x, e.y, "#67e8f9", 7);
+    spawnParticles(e.x, e.y, "#f472b6", 6);
+  }
+  checkAndHandleDeadEnemies();
+  return true;
+}
+
 function checkRunStarMilestones() {
   if (runStarsClaimed >= RUN_STAR_MILESTONES.length) return;
   const st = RUN_STAR_MILESTONES[runStarsClaimed];
@@ -1779,6 +2047,7 @@ function checkRunStarMilestones() {
   runStarsClaimed++;
   runCoins += st.bonus;
   saveData.coins += st.bonus;
+  playSfx("pickup_star");
   addFloatingText(player.x, player.y - 70, `★ +${st.bonus}`, "#f472b6");
   spawnParticles(player.x, player.y - 30, "#fde047", 10);
   spawnParticles(player.x, player.y - 30, "#f472b6", 10);
@@ -1803,6 +2072,14 @@ function checkAndHandleDeadEnemies() {
         activeBoss = null;
         nextBossScore = score + (bossCounter === 1 ? 233 : 377); // Шаги Фибоначчи: 233 и 377
         addFloatingText(enemy.x, enemy.y, "БОСС ПОВЕРЖЕН!", "#fde047");
+        // Если это был босс с клонами — все его иллюзии рассыпаются вместе с ним
+        for (let k = enemies.length - 1; k >= 0; k--) {
+          if (k !== i && enemies[k] && enemies[k].isBossClone) {
+            spawnParticles(enemies[k].x, enemies[k].y, "#67e8f9", 10);
+            enemies.splice(k, 1);
+            if (k < i) i--;
+          }
+        }
       }
       enemies.splice(i, 1);
       addPlayerXp(xpGain);
@@ -1823,6 +2100,7 @@ function updatePlayerWeapons(now) {
     const cd = (player.fireCooldown * 1.8 * Math.pow(0.92, lvl - 1)) / totalHaste;
     if (now - (weaponTimers.blaster || 0) >= cd) {
       weaponTimers.blaster = now;
+      playSfx("shoot");
       const aimAngle = Math.atan2(nearest.y - player.y, nearest.x - player.x) + (Math.random() - 0.5) * 0.05;
       const dmg = baseDmg * (1 + (lvl - 1) * 0.3);
       for (let i = 0; i < 1; i++) {
@@ -2261,10 +2539,16 @@ function getSpawnEdgePoint(margin = 30) {
 }
 
 function spawnEnemy() {
-  // На старте почти всегда одиночные враги; шанс пар и троек растёт с уровнем героя
+  // В первые 45 секунд забега и во время дуэли с боссом — строго по 1 врагу без толпы;
+  // с 45 до 90 секунд шанс пар и троек плавно разогревается от 0 до нормы
+  if (activeBoss || runElapsedMs < 45000) {
+    spawnSingleEnemy();
+    return;
+  }
+  const warmup = Math.min(1, (runElapsedMs - 45000) / 45000);
   const roll = Math.random();
-  const tripleChance = Math.min(0.12, playerLevel * 0.02);
-  const pairChance = Math.min(0.40, 0.15 + playerLevel * 0.03);
+  const tripleChance = Math.min(0.12, playerLevel * 0.02) * warmup;
+  const pairChance = Math.min(0.40, 0.15 + playerLevel * 0.03) * warmup;
   const count = roll < tripleChance ? 3 : roll < pairChance ? 2 : 1;
   for (let k = 0; k < count; k++) {
     spawnSingleEnemy();
@@ -2376,19 +2660,32 @@ function spawnSingleEnemy() {
 
 function spawnBoss() {
   bossCounter++;
-  const isSecondBoss = bossCounter % 2 === 0;
-  const tierMult = Math.pow(PHI, Math.floor((bossCounter - 1) / 2)); // Усиление боссов строго по Золотому сечению PHI
+  const bossSlot = (bossCounter - 1) % 3; // Ротация 3 боссов: OVERLORD -> DESTROYER -> MIRAGE (клонирующийся)
+  const tierMult = Math.pow(PHI, Math.floor((bossCounter - 1) / 3));
   const pos = { x: GAME_WIDTH / 2, y: -90 };
 
-  if (!isSecondBoss) {
-    const maxHp = Math.round(108 * tierMult); // База HP 108
+  // Чтобы во время босса на поле не было толпы, мягко убираем лишних обычных мобов (оставляем до 3)
+  let keptRegular = 0;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (!e.isBoss && e.type !== "comet") {
+      keptRegular++;
+      if (keptRegular > 3) {
+        spawnParticles(e.x, e.y, "#67e8f9", 5);
+        enemies.splice(i, 1);
+      }
+    }
+  }
+
+  if (bossSlot === 0) {
+    const maxHp = Math.round(195 * tierMult); // Больше HP у боссов
     activeBoss = {
       x: pos.x,
       y: pos.y,
       type: "boss",
       isBoss: true,
       bossType: "overlord",
-      title: bossCounter > 2 ? `OVERLORD MK-${bossCounter}` : "БОСС: OVERLORD",
+      title: bossCounter > 3 ? `OVERLORD MK-${bossCounter}` : "БОСС: OVERLORD",
       size: 76,
       speed: 0.5 * ENEMY_SPEED_MULT,
       health: maxHp,
@@ -2397,27 +2694,27 @@ function spawnBoss() {
       scoreValue: 21,
       coinReward: 21,
       lastActionTime: performance.now(),
-      actionCooldown: 3200,
+      actionCooldown: 3400,
       actionIndex: 0
     };
-  } else {
-    const maxHp = Math.round(216 * tierMult); // База HP 216 (2 * 108)
+  } else if (bossSlot === 1) {
+    const maxHp = Math.round(340 * tierMult);
     activeBoss = {
       x: pos.x,
       y: pos.y,
       type: "boss",
       isBoss: true,
       bossType: "destroyer",
-      title: bossCounter > 2 ? `DESTROYER MK-${bossCounter}` : "БОСС: DESTROYER",
+      title: bossCounter > 3 ? `DESTROYER MK-${bossCounter}` : "БОСС: DESTROYER",
       size: 86,
       speed: 0.55 * ENEMY_SPEED_MULT,
       health: maxHp,
       maxHealth: maxHp,
-      damage: 36,
+      damage: 34,
       scoreValue: 34,
       coinReward: 34,
       lastActionTime: performance.now(),
-      actionCooldown: 2900,
+      actionCooldown: 3100,
       actionIndex: 0,
       dashUntil: 0,
       dashVx: 0,
@@ -2426,14 +2723,36 @@ function spawnBoss() {
       warnTargetX: 0,
       warnTargetY: 0
     };
+  } else {
+    // 3-й босс: MIRAGE PHANTOM — умеет раздваиваться на голографических клонов
+    const maxHp = Math.round(288 * tierMult);
+    activeBoss = {
+      x: pos.x,
+      y: pos.y,
+      type: "boss",
+      isBoss: true,
+      bossType: "mirage",
+      title: bossCounter > 3 ? `MIRAGE MK-${bossCounter}` : "БОСС: MIRAGE",
+      size: 80,
+      speed: 0.58 * ENEMY_SPEED_MULT,
+      health: maxHp,
+      maxHealth: maxHp,
+      damage: 30,
+      scoreValue: 34,
+      coinReward: 34,
+      lastActionTime: performance.now(),
+      actionCooldown: 3300,
+      actionIndex: 0
+    };
   }
 
+  playSfx("boss_spawn");
   enemies.push(activeBoss);
   upgradeBanner = { text: `ВНИМАНИЕ! ${activeBoss.title}`, timer: 180 };
 }
 
 function updateBossBehavior(boss, now) {
-  const tierMult = Math.pow(1.5, Math.floor((bossCounter - 1) / 2));
+  const tierMult = Math.pow(1.45, Math.floor((bossCounter - 1) / 3));
   if (boss.bossType === "overlord") {
     if (now - boss.lastActionTime >= boss.actionCooldown) {
       boss.lastActionTime = now;
@@ -2453,24 +2772,28 @@ function updateBossBehavior(boss, now) {
           });
         }
       } else {
-        const minionHp = Math.max(2, Math.round(2.5 * tierMult));
-        for (let i = 0; i < 3; i++) {
-          const a = (Math.PI * 2 * i) / 3;
-          enemies.push({
-            x: boss.x + Math.cos(a) * 90,
-            y: boss.y + Math.sin(a) * 90,
-            type: "fast",
-            isBoss: false,
-            size: 22,
-            speed: 1.15 * ENEMY_SPEED_MULT,
-            health: minionHp,
-            maxHealth: minionHp,
-            damage: 12,
-            scoreValue: 1,
-            coinChance: 0.5,
-            coinAmount: 1,
-            lastShot: now
-          });
+        // Не спавним миньонов, если на поле уже достаточно врагов
+        const regCount = enemies.filter(e => !e.isBoss && e.type !== "comet").length;
+        if (regCount < 4) {
+          const minionHp = Math.max(2, Math.round(2.5 * tierMult));
+          for (let i = 0; i < 2; i++) {
+            const a = Math.PI * i;
+            enemies.push({
+              x: boss.x + Math.cos(a) * 90,
+              y: boss.y + Math.sin(a) * 90,
+              type: "fast",
+              isBoss: false,
+              size: 22,
+              speed: 1.1 * ENEMY_SPEED_MULT,
+              health: minionHp,
+              maxHealth: minionHp,
+              damage: 12,
+              scoreValue: 1,
+              coinChance: 0.5,
+              coinAmount: 1,
+              lastShot: now
+            });
+          }
         }
       }
     }
@@ -2485,7 +2808,7 @@ function updateBossBehavior(boss, now) {
     }
     if (boss.dashUntil && now < boss.dashUntil) {
       boss.x = Math.max(boss.size, Math.min(GAME_WIDTH - boss.size, boss.x + boss.dashVx * TEMPO));
-      boss.y = Math.max(boss.size, Math.min(GAME_HEIGHT - boss.size, boss.y + boss.dashVy));
+      boss.y = Math.max(boss.size, Math.min(GAME_HEIGHT - boss.size, boss.y + boss.dashVy * TEMPO));
       return;
     }
 
@@ -2511,23 +2834,80 @@ function updateBossBehavior(boss, now) {
           });
         }
       } else {
-        const kamiHp = Math.max(3, Math.round(3.5 * tierMult));
-        for (let side of [-1, 1]) {
+        const regCount = enemies.filter(e => !e.isBoss && e.type !== "comet").length;
+        if (regCount < 4) {
+          const kamiHp = Math.max(3, Math.round(3.5 * tierMult));
           enemies.push({
-            x: boss.x + side * 95,
-            y: boss.y,
+            x: boss.x,
+            y: boss.y + 70,
             type: "kamikaze",
             isBoss: false,
             size: 28,
-            speed: 0.8,
+            speed: 0.8 * ENEMY_SPEED_MULT,
             health: kamiHp,
             maxHealth: kamiHp,
-            damage: 24,
+            damage: 22,
             scoreValue: 2,
             coinChance: 0.7,
             coinAmount: 2,
             enraged: false,
             lastShot: now
+          });
+        }
+      }
+    }
+  } else if (boss.bossType === "mirage") {
+    // 3-й босс MIRAGE: чередует клонирование и веер перламутровых снарядов
+    if (now - boss.lastActionTime >= boss.actionCooldown) {
+      boss.lastActionTime = now;
+      boss.actionIndex = (boss.actionIndex + 1) % 2;
+
+      const activeClones = enemies.filter(e => e.isBossClone).length;
+      if (boss.actionIndex === 0 && activeClones < 2) {
+        playSfx("boss_clone");
+        spawnParticles(boss.x, boss.y, "#67e8f9", 18);
+        spawnParticles(boss.x, boss.y, "#f472b6", 14);
+        addFloatingText(boss.x, boss.y - 70, "ИЛЛЮЗИЯ!", "#67e8f9");
+
+        // Сам босс слегка смещается вбок, а по бокам появляются 2 голографических клона
+        const cloneHp = Math.max(12, Math.round(boss.maxHealth * 0.16));
+        for (const side of [-1, 1]) {
+          if (enemies.filter(e => e.isBossClone).length >= 2) break;
+          const cx = Math.max(90, Math.min(GAME_WIDTH - 90, boss.x + side * 155));
+          const cy = Math.max(120, Math.min(GAME_HEIGHT - 220, boss.y + (Math.random() - 0.5) * 80));
+          spawnParticles(cx, cy, "#2dd4bf", 14);
+          enemies.push({
+            x: cx,
+            y: cy,
+            type: "shooter",
+            isBoss: false,
+            isBossClone: true,
+            bossType: "mirage",
+            size: 58,
+            speed: 0.62 * ENEMY_SPEED_MULT,
+            health: cloneHp,
+            maxHealth: cloneHp,
+            damage: 18,
+            scoreValue: 3,
+            coinChance: 0.85,
+            coinAmount: 2,
+            shootInterval: 2100,
+            lastShot: now - 700,
+            moveAngle: Math.atan2(player.y - cy, player.x - cx),
+            turnRate: 0.048
+          });
+        }
+      } else {
+        const baseA = Math.atan2(player.y - boss.y, player.x - boss.x);
+        for (const offset of [-0.48, -0.32, -0.16, 0, 0.16, 0.32, 0.48]) {
+          const a = baseA + offset;
+          enemyBullets.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(a) * 3.3 * ENEMY_SPEED_MULT,
+            vy: Math.sin(a) * 3.3 * ENEMY_SPEED_MULT,
+            size: 8,
+            damage: 14
           });
         }
       }
@@ -3053,16 +3433,20 @@ function updateDrops(now) {
       if (d.kind === "coin") {
         runCoins += d.value;
         saveData.coins += d.value;
+        playSfx("pickup_star");
         addFloatingText(d.x, d.y - 20, `+${d.value}`, "#ffd84d");
       } else if (d.kind === "heal") {
         const healAmt = 20;
         player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, `+${healAmt} HP`, "#4ade80");
       } else if (d.kind === "overdrive") {
         player.overdriveUntil = now + 5500;
+        playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "УСКОРЕНИЕ АТАКИ!", "#38bdf8");
       } else if (d.kind === "shield") {
         player.shieldUntil = now + 5000;
+        playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "ЭНЕРГОЩИТ!", "#60a5fa");
       }
       drops.splice(i, 1);
@@ -3771,15 +4155,38 @@ function drawHUD(now) {
   ctx.textBaseline = "middle";
   ctx.fillText(`LVL ${playerLevel} (${Math.floor(playerXp)}/${xpToNext} XP)`, hpBarX + hpBarW / 2, xpBarY + xpBarH / 2 + 1);
 
-  // 1.5. Тонкая шкала 3 звёзд забега (144 / 377 / 610 очков) справа от XP-бара
+  // 1.5. Верхняя правая перламутровая полоса заряда SPLASH! + 3 звезды забега (144 / 377 / 610)
   const starBarX = hpBarX + hpBarW + 36;
   const starBarW = 290;
   const starBarY = xpBarY + xpBarH / 2;
   const maxStarScore = RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
-  ctx.fillStyle = "rgba(15, 23, 42, 0.6)";
-  ctx.fillRect(starBarX, starBarY - 3, starBarW, 6);
-  ctx.fillStyle = "#f472b6";
-  ctx.fillRect(starBarX, starBarY - 3, starBarW * Math.min(1, score / maxStarScore), 6);
+  const splashRatio = getSplashBarRatio();
+  const splashReady = splashRatio >= 1;
+  const barH = splashReady ? 14 : 8;
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+  ctx.fillRect(starBarX, starBarY - barH / 2, starBarW, barH);
+
+  if (splashReady) {
+    // Перламутровая переливающаяся заливка, когда полоса полная и готова к нажатию
+    const shift = 0.5 + 0.5 * Math.sin((now || 0) * 0.006);
+    const pGrad = ctx.createLinearGradient(starBarX, starBarY, starBarX + starBarW, starBarY);
+    pGrad.addColorStop(0, "#67e8f9");
+    pGrad.addColorStop(0.5, shift > 0.5 ? "#f472b6" : "#e879f9");
+    pGrad.addColorStop(1, "#fde047");
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(starBarX, starBarY - barH / 2, starBarW, barH);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(starBarX - 1, starBarY - barH / 2 - 1, starBarW + 2, barH + 2);
+  } else {
+    const cGrad = ctx.createLinearGradient(starBarX, starBarY, starBarX + starBarW, starBarY);
+    cGrad.addColorStop(0, "#38bdf8");
+    cGrad.addColorStop(1, "#f472b6");
+    ctx.fillStyle = cGrad;
+    ctx.fillRect(starBarX, starBarY - barH / 2, starBarW * splashRatio, barH);
+  }
+
   for (let k = 0; k < RUN_STAR_MILESTONES.length; k++) {
     const st = RUN_STAR_MILESTONES[k];
     const sx = starBarX + (st.score / maxStarScore) * starBarW;
@@ -3795,6 +4202,21 @@ function drawHUD(now) {
       ctx.fill();
       ctx.stroke();
     }
+  }
+
+  // Подпись «SPLASH!» под заполненной полосой — подсказывает, что по ней можно нажать
+  if (splashReady) {
+    const pulse = 0.72 + 0.28 * Math.sin((now || 0) * 0.01);
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#67e8f9";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 4;
+    ctx.strokeText("✦ SPLASH! (НАЖМИ) ✦", starBarX + starBarW / 2, starBarY + 28);
+    ctx.fillText("✦ SPLASH! (НАЖМИ) ✦", starBarX + starBarW / 2, starBarY + 28);
+    ctx.restore();
   }
 
   // 2. Счёт и общий баланс COINS
@@ -3855,6 +4277,75 @@ function drawHUD(now) {
     ctx.fillText(`ЭНЕРГОЩИТ: ${sec}с`, 28, buffY);
   }
 
+  // 5. Мини-иконка КД ШИФТА слева по центру + вертикальная лазерная полоска НИТРО слева внизу
+  const shiftX = 48;
+  const shiftY = GAME_HEIGHT / 2;
+  const shiftR = 30;
+  const shiftCdTotal = player.shiftCooldownMs || 2000;
+  const shiftRem = Math.max(0, shiftReadyAt - now);
+  const shiftFrac = 1 - Math.min(1, shiftRem / shiftCdTotal);
+  const shiftReady = shiftRem <= 0;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.strokeStyle = shiftReady ? "#38bdf8" : "rgba(148, 163, 184, 0.45)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(shiftX, shiftY, shiftR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!shiftReady) {
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(shiftX, shiftY, shiftR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shiftFrac);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = shiftReady ? "#67e8f9" : "#64748b";
+  ctx.font = "bold 24px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("»»", shiftX, shiftY);
+
+  ctx.font = "bold 15px Arial";
+  ctx.fillStyle = shiftReady ? "#a5f3fc" : "#94a3b8";
+  ctx.fillText(shiftReady ? "SHIFT" : `${(shiftRem / 1000).toFixed(1)}с`, shiftX, shiftY + shiftR + 16);
+
+  // Вертикальная лазерная полоса НИТРО слева внизу (кислотно-зелёный -> сине-голубой)
+  const nBarX = 34;
+  const nBarY = 1280;
+  const nBarW = 16;
+  const nBarH = 290;
+  const maxNitro = player.nitroMaxFuel || 1500;
+  const nitroRatio = Math.max(0, Math.min(1, nitroFuel / maxNitro));
+  const fillH = nBarH * nitroRatio;
+
+  ctx.fillStyle = "rgba(10, 15, 28, 0.88)";
+  ctx.strokeStyle = nitroActive ? "#a3e635" : "rgba(56, 189, 248, 0.55)";
+  ctx.lineWidth = 2.5;
+  ctx.fillRect(nBarX, nBarY, nBarW, nBarH);
+  ctx.strokeRect(nBarX, nBarY, nBarW, nBarH);
+
+  if (fillH > 1) {
+    const nGrad = ctx.createLinearGradient(nBarX, nBarY, nBarX, nBarY + nBarH);
+    nGrad.addColorStop(0, "#a3e635");   // кислотно-лаймовый сверху
+    nGrad.addColorStop(0.45, "#4ade80");// неоново-зелёный в середине
+    nGrad.addColorStop(1, "#06b6d4");   // сине-голубой снизу
+    ctx.fillStyle = nGrad;
+    ctx.fillRect(nBarX + 2, nBarY + (nBarH - fillH) + 2, nBarW - 4, Math.max(0, fillH - 4));
+
+    // Тонкий белый лазерный стержень по центру полоски (как на загрузочном экране)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.fillRect(nBarX + nBarW / 2 - 1.5, nBarY + (nBarH - fillH) + 2, 3, Math.max(0, fillH - 4));
+  }
+
+  ctx.font = "bold 15px Arial";
+  ctx.fillStyle = nitroActive ? "#a3e635" : "#67e8f9";
+  ctx.fillText("NITRO", nBarX + nBarW / 2, nBarY - 14);
+  ctx.restore();
+
   // 6. Крупный HP-бар Босса
   if (activeBoss) {
     const bw = 720;
@@ -3874,7 +4365,11 @@ function drawHUD(now) {
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeRect(bx, by, bw, bh);
 
-    ctx.fillStyle = activeBoss.bossType === "overlord" ? "#dc2626" : "#a855f7";
+    ctx.fillStyle = activeBoss.bossType === "overlord"
+      ? "#dc2626"
+      : activeBoss.bossType === "mirage"
+        ? "#14b8a6"
+        : "#a855f7";
     ctx.fillRect(bx + 4, by + 4, (bw - 8) * bossRatio, bh - 8);
 
     ctx.fillStyle = "#ffffff";
@@ -3925,6 +4420,10 @@ function applySelectedShipStats() {
   player.xpMult = ship.baseXpMult || 1.0;
   player.coinBonus = 0.0;
   player.lastRegenTime = 0;
+  player.nitroMaxFuel = 1500;       // Базовый запас нитро ~1.5 сек
+  player.nitroRechargeMult = 1.0;
+  player.shiftCooldownMs = 2000;    // Базовый КД шифта ~2.0 сек
+  player.shiftDistanceMult = 1.0;
   const startWeaponId = ship.startWeapon || "blaster";
   player.weapons = { [startWeaponId]: 1 };
   player.buffs = {};
@@ -3976,6 +4475,19 @@ function resetBattleState() {
   nextRunBoostUntil = lastRunNearMiss ? performance.now() + 25000 : 0;
   lastRunNearMiss = false;
   reviveNearMiss = false;
+  runElapsedMs = 0;
+  graceUntil = 0;
+  splashBarStartScore = 0;
+  splashBarSpan = 144;
+  screenShakeUntil = 0;
+  screenShakeAmp = 0;
+  shiftReadyAt = 0;
+  shiftDashVx = 0;
+  shiftDashVy = 0;
+  shiftDashTimer = 0;
+  nitroFuel = player.nitroMaxFuel || 1500;
+  nitroActive = false;
+  lastTapAt = 0;
   bgOffsetX = 0;
   bgOffsetY = 0;
   bgVelX = 0;
@@ -4173,24 +4685,81 @@ function toggleMusic() {
   }
 }
 
+function toggleSfx() {
+  sfxMuted = !sfxMuted;
+  const sfxLbl = document.getElementById("pauseSfxLabel");
+  const sfxImg = document.getElementById("sfxToggleImg");
+  if (sfxImg) sfxImg.src = sfxMuted ? "off.png" : "on.png";
+  if (sfxLbl) sfxLbl.textContent = sfxMuted ? "ЗВУКИ: ВЫКЛ" : "ЗВУКИ: ВКЛ";
+}
+
 // Вся логика мира за один кадр. Движение масштабируется на dtScale
 // (реальная длительность кадра / 16.67мс) — темп одинаков на любой герцовке.
 function stepGameWorld(now, dtScale) {
   TEMPO = BASE_TEMPO * dtScale;
   frameDt = dtScale;
-  // Плавное скольжение за свайпом + ограничение максимальной скорости при далёком клике
+  const elapsedDelta = dtScale * FRAME_MS_60;
+  runElapsedMs += elapsedDelta;
+
+  // НИТРО: затяжное зажатие (>= 140 мс) включает нитро-тягу — корабль ускоряется
+  // ~в 1.8 раза и движется за свайпом, пока есть топливо и палец/ЛКМ не отпущены
+  const maxNitro = player.nitroMaxFuel || 1500;
+  const wantNitro = isPointerDown && (now - pointerDownAt) >= 140 && nitroFuel > 0;
+  if (wantNitro && !nitroActive) {
+    nitroActive = true;
+    playSfx("nitro_start");
+  }
+  if (!wantNitro) nitroActive = false;
+  if (nitroActive && nitroFuel > 0) {
+    nitroFuel = Math.max(0, nitroFuel - elapsedDelta);
+    if (Math.random() < 0.65) {
+      const backA = player.angle + Math.PI + (Math.random() - 0.5) * 0.45;
+      particles.push({
+        x: player.x + Math.cos(backA) * (player.size * 0.8),
+        y: player.y + Math.sin(backA) * (player.size * 0.8),
+        vx: Math.cos(backA) * (3.5 + Math.random() * 2.5),
+        vy: Math.sin(backA) * (3.5 + Math.random() * 2.5),
+        size: 5 + Math.random() * 4,
+        color: Math.random() < 0.55 ? "#a3e635" : "#38bdf8",
+        life: 16 + Math.floor(Math.random() * 8)
+      });
+    }
+    if (nitroFuel <= 0) nitroActive = false;
+  } else {
+    nitroActive = false;
+    nitroFuel = Math.min(maxNitro, nitroFuel + elapsedDelta * 0.42 * (player.nitroRechargeMult || 1.0));
+  }
+
+  // Плавное скольжение за свайпом + НИТРО + ШИФТ-рывок с плавной остановкой
+  const nitroBoost = nitroActive ? 1.8 : 1.0;
   const dxTarget = player.targetX - player.x;
   const dyTarget = player.targetY - player.y;
   const distTarget = Math.hypot(dxTarget, dyTarget);
-  const maxStep = player.speed * 165;
+  const maxStep = player.speed * 165 * nitroBoost;
   let nextX = player.x;
   let nextY = player.y;
   if (distTarget > 0.5) {
-    const smoothStep = distTarget * player.speed;
+    const smoothStep = distTarget * player.speed * nitroBoost;
     const step = Math.min(smoothStep, maxStep) * TEMPO;
     nextX = player.x + (dxTarget / distTarget) * step;
     nextY = player.y + (dyTarget / distTarget) * step;
   }
+
+  // Гидро-рывок ШИФТА (двойной тап): несёт вперёд на 3-4 корпуса с мягким торможением
+  if (shiftDashTimer > 0) {
+    nextX += shiftDashVx * dtScale;
+    nextY += shiftDashVy * dtScale;
+    const damp = Math.pow(0.86, dtScale);
+    shiftDashVx *= damp;
+    shiftDashVy *= damp;
+    shiftDashTimer -= dtScale;
+    if (Math.random() < 0.7) {
+      spawnParticles(player.x, player.y, Math.random() < 0.5 ? "#67e8f9" : "#f472b6", 1);
+    }
+  }
+
+  nextX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, nextX));
+  nextY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, nextY));
   player.vx = nextX - player.x;
   player.vy = nextY - player.y;
   player.x = nextX;
@@ -4205,36 +4774,44 @@ function stepGameWorld(now, dtScale) {
 
   updatePlayerWeapons(now);
 
-  // Темп спавна растёт с прокачкой героя: на LVL 1 редкий ручей (~2.4 сек),
-  // чем выше уровень — тем плотнее поток врагов (до ~0.6 сек)
-  const baseInterval = Math.max(700, 2600 - playerLevel * 110);
-  let effectiveSpawnInterval = activeBoss ? baseInterval * 1.9 : baseInterval;
+  // Плавное начало первые 1.5 минуты (0..90 сек): начинаем с редких одиночных врагов (~3.2 сек),
+  // постепенно разгоняясь к обычной формуле по уровню героя.
+  const warmup = Math.min(1, runElapsedMs / 90000);
+  const levelInterval = Math.max(700, 2600 - playerLevel * 110);
+  const baseInterval = 3250 * (1 - warmup) + levelInterval * warmup;
+  // Во время дуэли с боссом спавн мелких врагов сильно приглушён (×3.2 медленнее)
+  let effectiveSpawnInterval = activeBoss ? baseInterval * 3.2 : baseInterval;
 
-  // Режиссёр: дышит вместе с забегом — давит при доминации, отпускает когда прижало
+  // Режиссёр (Candy Crush DDA): дышит вместе с забегом и даёт передышку после чуда (inGrace)
   const dirMods = getDirectorMods(now);
+  if (dirMods.inGrace) effectiveSpawnInterval *= 1.8;
   if (dirMods.bored) effectiveSpawnInterval *= 0.85;
-  if (dirMods.drowning) effectiveSpawnInterval *= 1.3;
+  if (dirMods.drowning) effectiveSpawnInterval *= 1.35;
+  if (dirMods.behindPace) effectiveSpawnInterval *= 1.15;
 
-  // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая волна
-  if (dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
+  // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая мини-волна (только после 75 сек и без босса)
+  if (!activeBoss && runElapsedMs >= 75000 && dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
     lastHarderTarget = dirMods.goalTarget;
-    waveSpawnLeft = Math.max(waveSpawnLeft, 5);
+    waveSpawnLeft = Math.max(waveSpawnLeft, 4);
   }
 
-  if (!nextWaveAt) nextWaveAt = now + 18000;
-  if (now >= nextWaveAt) {
-    nextWaveAt = now + 21000 + Math.random() * 13000;
-    waveSpawnLeft = 4 + Math.min(6, Math.floor(playerLevel / 3));
+  // Первая волна не раньше чем через 75 секунд спокойного старта; во время босса волны отключены
+  if (!nextWaveAt) nextWaveAt = now + 75000;
+  if (!activeBoss && runElapsedMs >= 75000 && now >= nextWaveAt) {
+    nextWaveAt = now + 24000 + Math.random() * 14000;
+    waveSpawnLeft = 3 + Math.min(5, Math.floor(playerLevel / 3));
     lastWaveTick = 0;
   }
-  if (waveSpawnLeft > 0 && now - lastWaveTick >= 260) {
+  if (activeBoss) waveSpawnLeft = 0;
+  if (waveSpawnLeft > 0 && now - lastWaveTick >= 280) {
     lastWaveTick = now;
     waveSpawnLeft--;
     spawnSingleEnemy();
   }
 
   const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
-  if (waveSpawnLeft === 0 && regularEnemyCount < 100 && now - lastSpawnTime >= effectiveSpawnInterval) {
+  const maxRegularAllowed = activeBoss ? 4 : 95; // Во время босса на поле максимум 4 обычных врага
+  if (waveSpawnLeft === 0 && regularEnemyCount < maxRegularAllowed && now - lastSpawnTime >= effectiveSpawnInterval) {
     lastSpawnTime = now;
     spawnEnemy();
   }
@@ -4264,6 +4841,15 @@ let lastFrameTime = 0;
 
 function gameLoop(now = performance.now()) {
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  ctx.save();
+  // Медленная гидро-встряска экрана при активации верхней полосы SPLASH!
+  if (now < screenShakeUntil) {
+    const fade = Math.max(0, (screenShakeUntil - now) / 1150);
+    const sx = Math.sin(now * 0.017) * screenShakeAmp * fade;
+    const sy = Math.cos(now * 0.013) * screenShakeAmp * fade;
+    ctx.translate(sx, sy);
+  }
   drawBackground();
 
   if (gameStarted) {
@@ -4291,22 +4877,33 @@ function gameLoop(now = performance.now()) {
   } else {
     renderShipPreview();
   }
+  ctx.restore();
 
   requestAnimationFrame(gameLoop);
 }
 
 // ============================================================================
-// 12. ВВОД (МЫШЬ ПО ЗАЖАТИЮ ЛКМ + СЕНСОРНЫЙ ЭКРАН) И МАСШТАБИРОВАНИЕ 9:16
+// 12. ВВОД (КЛИК = ДВИЖЕНИЕ, ЗАЖАТИЕ = ПОЛЁТ + НИТРО, ДВОЙНОЙ ТАП = ШИФТ)
 // ============================================================================
 let isPointerDown = false;
+let lastTouchTime = 0;
+let pointerDownAt = 0; // момент зажатия пальца/ЛКМ — нитро включается при затяжном удержании
 
-function updatePlayerPosition(clientX, clientY) {
-  if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
+function clientToCanvasCoords(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const scaleX = GAME_WIDTH / rect.width;
   const scaleY = GAME_HEIGHT / rect.height;
-  player.targetX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, (clientX - rect.left) * scaleX));
-  player.targetY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, (clientY - rect.top) * scaleY));
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY
+  };
+}
+
+function updatePlayerPosition(clientX, clientY) {
+  if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
+  const pt = clientToCanvasCoords(clientX, clientY);
+  player.targetX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, pt.x));
+  player.targetY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, pt.y));
   // Направление корпуса корабля плавно следует за курсором / свайпом
   player.angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
 }
@@ -4317,37 +4914,91 @@ function pushMoveClickMarker() {
   moveClickMarkers = [{ x: player.targetX, y: player.targetY, life: 18, maxLife: 18, stay: 260 }];
 }
 
+function triggerShiftDash(now) {
+  if (now < shiftReadyAt) return;
+  shiftReadyAt = now + (player.shiftCooldownMs || 2000);
+  const dashMult = player.shiftDistanceMult || 1.0;
+  // Рывок вперёд на ~3.5-4 корпуса корабля (~215 px) с плавным торможением
+  const dashSpeed = 28 * dashMult;
+  const a = player.angle;
+  shiftDashVx = Math.cos(a) * dashSpeed;
+  shiftDashVy = Math.sin(a) * dashSpeed;
+  shiftDashTimer = 20;
+  // Смещаем целевую точку вперёд по курсу, чтобы корабль не разворачивался назад после шифта
+  const forwardDist = 215 * dashMult;
+  player.targetX = Math.max(player.size, Math.min(GAME_WIDTH - player.size, player.x + Math.cos(a) * forwardDist));
+  player.targetY = Math.max(player.size, Math.min(GAME_HEIGHT - player.size, player.y + Math.sin(a) * forwardDist));
+  player.invulnUntil = Math.max(player.invulnUntil, now + 260);
+  playSfx("shift_dash");
+  spawnParticles(player.x, player.y, "#67e8f9", 10);
+}
+
+function handlePointerStart(clientX, clientY) {
+  if (!gameStarted || gameOver || isLevelUpPaused || isPaused) return;
+  const now = performance.now();
+  const pt = clientToCanvasCoords(clientX, clientY);
+
+  // 1) Клик по заполненной верхней перламутровой полосе SPLASH! (-5/8 HP всем + медленная встряска)
+  if (getSplashBarRatio() >= 1 && pt.x >= 400 && pt.x <= 745 && pt.y >= 8 && pt.y <= 95) {
+    triggerTopBarSplash(now);
+    return;
+  }
+
+  isPointerDown = true;
+  pointerDownAt = now;
+  updatePlayerPosition(clientX, clientY);
+  pushMoveClickMarker();
+
+  // 2) Двойной тап (<= 310 мс между нажатиями) = ШИФТ вперёд на 3-4 корпуса.
+  // Зажатие = управление полётом + НИТРО-тяга (включается в stepGameWorld после ~140 мс удержания).
+  const tapGap = now - lastTapAt;
+  if (tapGap > 25 && tapGap <= 310) {
+    lastTapAt = 0;
+    triggerShiftDash(now);
+  } else {
+    lastTapAt = now;
+    lastTapX = pt.x;
+    lastTapY = pt.y;
+  }
+}
+
+function handlePointerEnd() {
+  isPointerDown = false;
+  nitroActive = false;
+}
+
 canvas.addEventListener("mousedown", event => {
+  // Игнорируем синтетический mousedown после touchstart на iPhone/Android
+  if (performance.now() - lastTouchTime < 500) return;
   if (event.button === 0) {
-    isPointerDown = true;
-    updatePlayerPosition(event.clientX, event.clientY);
-    pushMoveClickMarker();
+    handlePointerStart(event.clientX, event.clientY);
   }
 });
 
 canvas.addEventListener("mousemove", event => {
+  if (performance.now() - lastTouchTime < 500) return;
   if (isPointerDown) {
     updatePlayerPosition(event.clientX, event.clientY);
   }
 });
 
 window.addEventListener("mouseup", () => {
-  isPointerDown = false;
+  handlePointerEnd();
 });
 
 window.addEventListener("blur", () => {
-  isPointerDown = false;
+  handlePointerEnd();
 });
 
 canvas.addEventListener("touchstart", event => {
+  lastTouchTime = performance.now();
   if (event.touches.length > 0) {
-    isPointerDown = true;
-    updatePlayerPosition(event.touches[0].clientX, event.touches[0].clientY);
-    pushMoveClickMarker();
+    handlePointerStart(event.touches[0].clientX, event.touches[0].clientY);
   }
 }, { passive: true });
 
 canvas.addEventListener("touchmove", event => {
+  lastTouchTime = performance.now();
   event.preventDefault();
   if (event.touches.length > 0) {
     updatePlayerPosition(event.touches[0].clientX, event.touches[0].clientY);
@@ -4355,7 +5006,8 @@ canvas.addEventListener("touchmove", event => {
 }, { passive: false });
 
 window.addEventListener("touchend", () => {
-  isPointerDown = false;
+  lastTouchTime = performance.now();
+  handlePointerEnd();
 });
 
 document.body.addEventListener("touchmove", event => {
