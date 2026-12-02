@@ -248,10 +248,11 @@ const SHIPS = [
 const ATTR_META = {
   agi: { icon: "»", label: "AGILITY", cssClass: "attr-agi", color: "#2dd4bf" },
   str: { icon: "⚔", label: "STRENGTH", cssClass: "attr-str", color: "#f87171" },
-  int: { icon: "◈", label: "INTELLECT", cssClass: "attr-int", color: "#c084fc" }
+  int: { icon: "◈", label: "INTELLECT", cssClass: "attr-int", color: "#c084fc" },
+  gen: { icon: "✧", label: "GENERAL", cssClass: "attr-gen", color: "#e2e8f0" }
 };
 
-// Каталог из 17 активных видов оружия и 8 пассивных улучшений (разделены на Ловкость / Силу / Интеллект)
+// Каталог: 17 оружий + 3 классовых атрибута (Сила/Ловкость/Интеллект) + 4 общие пассивки + 3 мгновенных бустера
 const UPGRADE_CATALOG = [
   // --- АКТИВНОЕ ОРУЖИЕ (17 видов) ---
   {
@@ -425,71 +426,56 @@ const UPGRADE_CATALOG = [
     upgradeDesc: "+1 отскок диска"
   },
 
-  // --- ПАССИВНЫЕ БАФФЫ (8 видов) ---
+  // --- КЛАССОВЫЕ АТРИБУТЫ (3 шт.): дотавская связка статов + классовое оружие.
+  // В слоте показывают только иконку и «UPGRADE»; суть — в тултипе паузы (statDesc) ---
   {
-    id: "buff_damage",
+    id: "buff_str",
     kind: "buff",
     attr: "str",
-    name: "Усилитель урона",
+    name: "Сила",
     icon: "⚔",
     color: "#f87171",
-    newDesc: "+18% к общему урону",
-    upgradeDesc: "+18% к общему урону"
+    newDesc: "+6% HP • +3% броня • +12% урон STR-оружий",
+    upgradeDesc: "UPGRADE",
+    statDesc: "+6% HP • +3% броня • +12% урон STR-оружий"
   },
   {
-    id: "buff_haste",
+    id: "buff_agi",
     kind: "buff",
     attr: "agi",
-    name: "Ускоритель огня",
-    icon: "⏱",
-    color: "#38bdf8",
-    newDesc: "+14% к скорости атаки",
-    upgradeDesc: "+14% к скорости атаки"
-  },
-  {
-    id: "buff_hp",
-    kind: "buff",
-    attr: "str",
-    name: "Бронекорпус",
-    icon: "✚",
-    color: "#4ade80",
-    newDesc: "+25 макс. HP, +35 HP лечение",
-    upgradeDesc: "+25 макс. HP, +35 HP лечение"
-  },
-  {
-    id: "buff_speed",
-    kind: "buff",
-    attr: "agi",
-    name: "Форсаж",
+    name: "Ловкость",
     icon: "»",
-    color: "#fde047",
-    newDesc: "+15% к скорости корабля",
-    upgradeDesc: "+15% к скорости корабля"
+    color: "#2dd4bf",
+    newDesc: "+5% скорость • +10% урон AGI-оружий • +4% уворот",
+    upgradeDesc: "UPGRADE",
+    statDesc: "+5% скорость • +10% урон AGI-оружий • +4% уворот"
   },
   {
-    id: "buff_defense",
+    id: "buff_int",
     kind: "buff",
     attr: "int",
-    name: "Щит и Магнит",
+    name: "Интеллект",
     icon: "◈",
-    color: "#60a5fa",
-    newDesc: "+5% к защите, +35% радиус сбора",
-    upgradeDesc: "+5% к защите, +35% радиус сбора"
+    color: "#c084fc",
+    newDesc: "+12% урон INT-оружий • +15% заряд SPLASH • +12% опыт",
+    upgradeDesc: "UPGRADE",
+    statDesc: "+12% урон INT-оружий • +15% заряд SPLASH • +12% опыт"
   },
+  // --- ОБЩИЕ ПАССИВКИ (4 шт., для любого корабля) ---
   {
     id: "buff_crit",
     kind: "buff",
-    attr: "int",
+    attr: "gen",
     name: "Крит-модуль",
     icon: "✵",
     color: "#facc15",
-    newDesc: "+12% шанс крит. урона (x2)",
-    upgradeDesc: "+12% шанс крит. урона (x2)"
+    newDesc: "+6% шанс крит. урона (x2)",
+    upgradeDesc: "+6% шанс крит. урона (x2)"
   },
   {
     id: "buff_vamp",
     kind: "buff",
-    attr: "str",
+    attr: "gen",
     name: "Вампиризм",
     icon: "♥",
     color: "#f43f5e",
@@ -497,21 +483,11 @@ const UPGRADE_CATALOG = [
     upgradeDesc: "+0.5% к вампиризму"
   },
   {
-    id: "buff_greed",
-    kind: "buff",
-    attr: "agi",
-    name: "Мародёр",
-    icon: "⛃",
-    color: "#fbbf24",
-    newDesc: "+22% к опыту, +18% шанс COINS",
-    upgradeDesc: "+22% к опыту, +18% шанс COINS"
-  },
-  {
     id: "buff_nitro",
     kind: "buff",
-    attr: "agi",
+    attr: "gen",
     name: "Нитро-бак",
-    icon: "⚡",
+    icon: "⚗",
     color: "#a3e635",
     newDesc: "+12% запас нитро, +8% заряд",
     upgradeDesc: "+12% запас нитро, +8% заряд"
@@ -519,7 +495,7 @@ const UPGRADE_CATALOG = [
   {
     id: "buff_shift",
     kind: "buff",
-    attr: "agi",
+    attr: "gen",
     name: "Фазовый шифт",
     icon: "»»",
     color: "#38bdf8",
@@ -530,7 +506,7 @@ const UPGRADE_CATALOG = [
   {
     id: "boost_heal",
     kind: "boost",
-    attr: "str",
+    attr: "gen",
     name: "Аптечка",
     icon: "✚",
     color: "#4ade80",
@@ -540,22 +516,22 @@ const UPGRADE_CATALOG = [
   {
     id: "boost_shield",
     kind: "boost",
-    attr: "int",
+    attr: "gen",
     name: "Энергощит",
     icon: "⛨",
     color: "#60a5fa",
-    newDesc: "Щит на 5 секунд",
-    upgradeDesc: "Щит на 5 секунд"
+    newDesc: "Щит на 4 секунды",
+    upgradeDesc: "Щит на 4 секунды"
   },
   {
     id: "boost_haste",
     kind: "boost",
-    attr: "agi",
+    attr: "gen",
     name: "Турбо-темп",
     icon: "»",
     color: "#38bdf8",
-    newDesc: "OVERDRIVE: +60% темп атаки на 5.5с",
-    upgradeDesc: "OVERDRIVE: +60% темп атаки на 5.5с"
+    newDesc: "OVERDRIVE: +60% темп атаки на 4с",
+    upgradeDesc: "OVERDRIVE: +60% темп атаки на 4с"
   }
 ];
 
@@ -706,7 +682,7 @@ let bgVelX = 0;
 let bgVelY = 0;
 let playerLevel = 1;
 let playerXp = 0;
-let xpToNext = 6;
+let xpToNext = calcXpForNextLevel(1);
 let upgradeBanner = { text: "", timer: 0 };
 
 let player = {
@@ -1094,6 +1070,16 @@ function updateMenuUI() {
   document.getElementById("statArmBar").style.width = `${armPct}%`;
   document.getElementById("statArmVal").textContent = `${Math.round(ship.armor * 100)}%`;
 
+  // Подсказка: что реально даёт каждый атрибут (класс корабля подсвечен)
+  const attrLegend = document.getElementById("shipAttrLegend");
+  if (attrLegend) {
+    const mainAttr = ship.agi >= ship.str && ship.agi >= ship.int ? "agi" : ship.str >= ship.int ? "str" : "int";
+    const texts = { agi: "speed · agi-dmg · dodge", str: "hp · armor · str-dmg", int: "int-dmg · splash · xp" };
+    attrLegend.innerHTML = ["agi", "str", "int"].map(a =>
+      `<span class="${a === mainAttr ? "hl" : ""}"><b>${a.toUpperCase()}</b> ${texts[a]}</span>`
+    ).join("");
+  }
+
   const actionBtn = document.getElementById("shipActionBtn");
   actionBtn.className = "ship-action-btn";
   if (isSelected) {
@@ -1176,7 +1162,7 @@ function showPauseSkillTooltip(item, lvl) {
     kindEl.style.color = attrInfo.color;
   }
   if (descEl) {
-    descEl.textContent = item.upgradeDesc;
+    descEl.textContent = item.statDesc || item.upgradeDesc;
   }
   tipEl.style.borderColor = item.color;
   tipEl.classList.remove("hidden");
@@ -1326,25 +1312,12 @@ function devRemoveUpgrade(item) {
   } else {
     delete player.buffs[item.id];
     // Аккуратно откатываем статы, накопленные этой пассивкой
-    if (item.id === "buff_damage") {
-      player.dmgMult = Math.max(1.0, player.dmgMult - 0.18 * lvl);
-    } else if (item.id === "buff_haste") {
-      player.hasteMult = Math.max(1.0, player.hasteMult - 0.14 * lvl);
-    } else if (item.id === "buff_hp") {
-      player.maxHp = Math.max(10, player.maxHp - 25 * lvl);
-      player.hp = Math.min(player.hp, player.maxHp);
-    } else if (item.id === "buff_speed") {
-      player.speed /= Math.pow(1.15, lvl);
-    } else if (item.id === "buff_defense") {
-      player.armor = Math.max(0, player.armor - 0.05 * lvl);
-      player.magnetMult = Math.max(1.0, player.magnetMult - 0.35 * lvl);
+    if (item.id === "buff_str" || item.id === "buff_agi" || item.id === "buff_int") {
+      applyClassAttributeBuffs();
     } else if (item.id === "buff_crit") {
-      player.critChance = Math.max(0, (player.critChance || 0) - 0.12 * lvl);
+      player.critChance = Math.max(0.05, (player.critChance || 0) - 0.06 * lvl);
     } else if (item.id === "buff_vamp") {
       player.lifesteal = Math.max(0, (player.lifesteal || 0) - 0.005 * lvl);
-    } else if (item.id === "buff_greed") {
-      player.xpMult = Math.max(1.0, (player.xpMult || 1.0) - 0.22 * lvl);
-      player.coinBonus = Math.max(0, (player.coinBonus || 0) - 0.18 * lvl);
     } else if (item.id === "buff_nitro") {
       player.nitroMaxFuel = Math.max(750, Math.round((player.nitroMaxFuel || 750) / Math.pow(1.12, lvl)));
       player.nitroRechargeMult = Math.max(1.0, (player.nitroRechargeMult || 1.0) - 0.08 * lvl);
@@ -1461,7 +1434,7 @@ function getDirectorMods(now) {
   if (runStarsClaimed < RUN_STAR_MILESTONES.length) {
     goalTarget = RUN_STAR_MILESTONES[runStarsClaimed].score;
   }
-  const splashTargetScore = splashBarStartScore + splashBarSpan - splashChargeExtra;
+  const splashTargetScore = splashBarStartScore + Math.max(1, splashBarSpan / Math.max(0.25, player.splashChargeMult || 1)) - splashChargeExtra;
   if (splashTargetScore > score) goalTarget = Math.min(goalTarget, splashTargetScore);
   if (!activeBoss && nextBossScore > score) goalTarget = Math.min(goalTarget, nextBossScore);
   if (saveData.highScore > score) goalTarget = Math.min(goalTarget, saveData.highScore);
@@ -1532,17 +1505,16 @@ function maybeTriggerKillSlot(isBoss = false) {
 
 function makeCardInstance(baseItem, allowLockedUpgrade = true) {
   if (!baseItem) return null;
-  if (baseItem.kind === "buff" || baseItem.kind === "boost") {
-    return { ...baseItem, isUpgradeCard: true, isLocked: false };
+  if (baseItem.kind === "boost") {
+    return { ...baseItem, isUpgradeCard: false, isLocked: false };
+  }
+  if (baseItem.kind === "buff") {
+    // Пассивки: повторное выпадение — это upgrade (классовые показывают «UPGRADE» всегда)
+    return { ...baseItem, isUpgradeCard: (player.buffs[baseItem.id] || 0) > 0, isLocked: false };
   }
   const hasWeapon = (player.weapons[baseItem.id] || 0) > 0;
-  // В слотах для каждого оружия выпадает либо само оружие (isUpgradeCard: false), либо улучшение на него (isUpgradeCard: true)
-  const rollAsUpgrade = allowLockedUpgrade ? Math.random() < (hasWeapon ? 0.65 : 0.38) : false;
-  return {
-    ...baseItem,
-    isUpgradeCard: rollAsUpgrade,
-    isLocked: rollAsUpgrade && !hasWeapon // Если выпало улучшение на оружие, которого ещё нет — карточка серая и недоступна
-  };
+  // Оружие: первый раз — карточка с описанием; повторно — та же иконка, но «UPGRADE!»
+  return { ...baseItem, isUpgradeCard: hasWeapon, isLocked: false };
 }
 
 function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
@@ -1554,9 +1526,12 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     !(weaponsFull && u.kind === "weapon" && !(player.weapons[u.id] > 0)) &&
     !(u.id === "buff_shift" && (player.buffs.buff_shift || 0) >= 6)
   );
+  // Слоты от убийств (НЕ лвлапные): выпадают только бустеры и общие пассивки
+  const KILL_SLOT_POOL = ["boost_heal", "boost_shield", "boost_haste", "buff_nitro", "buff_shift", "buff_crit", "buff_vamp"];
+  const rollPool = trigger === "levelup" ? pool : pool.filter(u => KILL_SLOT_POOL.includes(u.id));
   const pickRandom = (excludeIds = []) => {
-    const filtered = pool.filter(u => !excludeIds.includes(u.id));
-    return filtered[Math.floor(Math.random() * filtered.length)] || pool[0];
+    const filtered = rollPool.filter(u => !excludeIds.includes(u.id));
+    return filtered[Math.floor(Math.random() * filtered.length)] || rollPool[0];
   };
 
   // Режиссёр: сухая серия круток без ULTRA/SPLASH мягко растит шанс чуда (pity-таймер)
@@ -1602,17 +1577,28 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
   }
 
   if (trigger === "levelup") {
-    const a = makeCardInstance(pickRandom(), true);
+    // Дота-билд: каждый левелап гарантированно предлагает атрибут. Атрибут класса корабля
+    // весит 50% — классовая линия читается, но гибрид (сила на ловкаче) остаётся возможным
+    const ATTR_IDS = ["buff_str", "buff_agi", "buff_int"];
+    const shipDef = SHIPS.find(sh => sh.id === player.shipId) || SHIPS[0];
+    const classAttr = shipDef.agi >= shipDef.str && shipDef.agi >= shipDef.int ? "agi" : shipDef.str >= shipDef.int ? "str" : "int";
+    const attrId = Math.random() < 0.5 ? "buff_" + classAttr : ATTR_IDS[Math.floor(Math.random() * 3)];
+    const a = makeCardInstance(rollPool.find(u => u.id === attrId) || UPGRADE_CATALOG.find(u => u.id === attrId), true);
     const b = makeCardInstance(pickRandom([a.id]), true);
     // Гарантируем, чтобы хотя бы одна карточка всегда была доступна для выбора
     const c = makeCardInstance(pickRandom([a.id, b.id]), !(a.isLocked && b.isLocked));
-    return { items: [a, b, c], digits, outcome: "manual", rewardItem: null };
+    // Атрибут ложится в случайную позицию — не всегда крайний слева
+    const items = [a, b, c];
+    const attrSlot = Math.floor(Math.random() * 3);
+    items[0] = items[attrSlot];
+    items[attrSlot] = a;
+    return { items, digits, outcome: "manual", rewardItem: null };
   }
 
   if (roll < ultraChance) {
     // При спасительной крутке предпочитаем карточки зачистки экрана и выживания
-    const CLUTCH_POOL = ["nova", "lightning", "shockwave", "orbital_strike", "cryo_pulse", "vortex", "buff_hp", "buff_defense", "buff_vamp", "boost_heal", "boost_shield"];
-    const narrowed = clutch ? pool.filter(u => CLUTCH_POOL.includes(u.id)) : pool;
+    const CLUTCH_POOL = ["boost_heal", "boost_shield", "buff_nitro", "buff_crit", "buff_vamp"];
+    const narrowed = clutch ? rollPool.filter(u => CLUTCH_POOL.includes(u.id)) : rollPool;
     const base = narrowed.length ? narrowed[Math.floor(Math.random() * narrowed.length)] : pickRandom();
     const win = makeCardInstance(base, true);
     return { items: [win, win, win], digits, outcome: "ultra", rewardItem: win };
@@ -1666,7 +1652,7 @@ function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "")
     // Без лишних слов типа «НОВОЕ ОРУЖИЕ» или «НЕТ ОРУЖИЯ»:
     // Если выпало само оружие -> краткая подпись урона и сути (newDesc)
     // Если выпало улучшение -> краткий бонус (+1 сфера и т.д.)
-    descEl.textContent = item.isUpgradeCard ? item.upgradeDesc : item.newDesc;
+    descEl.textContent = item.isUpgradeCard ? "UPGRADE!" : item.newDesc;
   }
   if (tagEl) {
     tagEl.className = `dmw-side-badge ${badgeClass}`.trim();
@@ -1794,6 +1780,26 @@ function getShiftCooldownForLevel(lvl) {
   return Math.max(500, 5000 - red);
 }
 
+// Классовые атрибуты пересчитываются от базовых статов корабля (дотавская связка):
+// Сила -> HP/броня/урон сфер, Ловкость -> скорость/урон бластера/уворот,
+// Интеллект -> урон вихря/скорость SPLASH-полосы/опыт
+function applyClassAttributeBuffs() {
+  const str = player.buffs.buff_str || 0;
+  const agi = player.buffs.buff_agi || 0;
+  const int = player.buffs.buff_int || 0;
+  const prevMax = player.maxHp;
+  player.maxHp = Math.round((player.baseMaxHp || player.maxHp) * (1 + 0.06 * str));
+  if (player.maxHp > prevMax) player.hp = Math.min(player.maxHp, player.hp + (player.maxHp - prevMax));
+  player.hp = Math.min(player.hp, player.maxHp);
+  player.armor = Math.min(0.6, (player.baseArmor || 0) + 0.03 * str);
+  player.speed = (player.baseSpeed || player.speed) * (1 + 0.05 * agi);
+  player.dodgeChance = Math.min(0.4, 0.04 * agi);
+  // Атрибут усиливает ВСЁ оружие своего класса — бонус не мёртв, если конкретного оружия нет
+  player.attrDmgMult = { str: 1 + 0.12 * str, agi: 1 + 0.10 * agi, int: 1 + 0.12 * int };
+  player.splashChargeMult = 1 + 0.15 * int;
+  player.xpMult = (player.baseXpMult || 1.0) + 0.12 * int;
+}
+
 function applyUpgradeItem(item, levelsToGain = 1) {
   if (!item) return;
   for (let step = 0; step < levelsToGain; step++) {
@@ -1804,10 +1810,10 @@ function applyUpgradeItem(item, levelsToGain = 1) {
         player.hp = Math.min(player.maxHp, player.hp + 20);
         addFloatingText(player.x, player.y - 30, "+20 HP", "#4ade80");
       } else if (item.id === "boost_shield") {
-        player.shieldUntil = bNow + 5000;
+        player.shieldUntil = bNow + 4000;
         addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
       } else if (item.id === "boost_haste") {
-        player.overdriveUntil = bNow + 5500;
+        player.overdriveUntil = bNow + 4000;
         addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
       }
       playSfx("pickup_buff");
@@ -1828,26 +1834,13 @@ function applyUpgradeItem(item, levelsToGain = 1) {
       const prev = player.buffs[item.id] || 0;
       player.buffs[item.id] = prev + 1;
 
-      if (item.id === "buff_damage") {
-        player.dmgMult += 0.18;
-      } else if (item.id === "buff_haste") {
-        player.hasteMult += 0.14;
-      } else if (item.id === "buff_hp") {
-        player.maxHp += 25;
-        player.hp = Math.min(player.maxHp, player.hp + 35);
-      } else if (item.id === "buff_speed") {
-        player.speed *= 1.15;
-      } else if (item.id === "buff_defense") {
-        player.armor = Math.min(0.5, player.armor + 0.05);
-        player.magnetMult += 0.35;
+      if (item.id === "buff_str" || item.id === "buff_agi" || item.id === "buff_int") {
+        applyClassAttributeBuffs();
       } else if (item.id === "buff_crit") {
-        player.critChance = Math.min(0.75, (player.critChance || 0) + 0.12);
+        player.critChance = Math.min(0.75, (player.critChance || 0) + 0.06);
       } else if (item.id === "buff_vamp") {
         // Вампиризм: крошечное лечение от всего наносимого урона, качается медленно
         player.lifesteal = (player.lifesteal || 0) + 0.005;
-      } else if (item.id === "buff_greed") {
-        player.xpMult = (player.xpMult || 1.0) + 0.22;
-        player.coinBonus = (player.coinBonus || 0) + 0.18;
       } else if (item.id === "buff_nitro") {
         // Медленная прогрессия нитро: +12% к баку и +8% к скорости восстановления
         player.nitroMaxFuel = Math.round((player.nitroMaxFuel || 750) * 1.12);
@@ -1870,7 +1863,8 @@ function applyUpgradeItem(item, levelsToGain = 1) {
 function resolveSlotSpinOutcome(now) {
   slotState.spinning = false;
   slotState.resolvedAt = now;
-  slotState.autoCloseAt = 0;
+  // «Мимо» закрывается само быстро, пара/ультра — чуть дольше: не рвём темп боя кликом
+  slotState.autoCloseAt = slotState.outcome === "manual" ? 0 : now + (slotState.outcome === "miss" ? 1400 : 2300);
 
   const modalEl = document.getElementById("slotModal");
   const badgeEl = document.getElementById("levelUpBadge");
@@ -1957,6 +1951,12 @@ function resolveSlotSpinOutcome(now) {
 }
 
 function updateSlotMachine(now) {
+  // Авто-закрытие не-выборных исходов (мимо/пара/ультра)
+  if (isLevelUpPaused && !slotState.spinning && slotState.autoCloseAt && now >= slotState.autoCloseAt) {
+    slotState.autoCloseAt = 0;
+    closeSlotModal();
+    return;
+  }
   if (!isLevelUpPaused || !slotState.spinning) return;
   const isCalmLvlUp = slotState.trigger === "levelup";
 
@@ -2124,8 +2124,9 @@ function applyLifestealHeal(amount) {
   }
 }
 
-function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047") {
+function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047", attr = null) {
   let finalDmg = dmg;
+  if (attr && player.attrDmgMult) finalDmg *= player.attrDmgMult[attr] || 1;
   if (player.critChance > 0 && Math.random() < player.critChance) {
     finalDmg *= 2.0;
     hitColor = "#facc15";
@@ -2144,7 +2145,8 @@ function getComboMult() {
 }
 
 function getSplashBarRatio() {
-  return Math.min(1, Math.max(0, (score - splashBarStartScore + splashChargeExtra) / Math.max(1, splashBarSpan)));
+  const effSpan = Math.max(1, splashBarSpan / Math.max(0.25, player.splashChargeMult || 1));
+  return Math.min(1, Math.max(0, (score - splashBarStartScore + splashChargeExtra) / effSpan));
 }
 
 function triggerTopBarSplash(now = performance.now()) {
@@ -2294,6 +2296,7 @@ function updatePlayerWeapons(now) {
           angle: aimAngle + offset,
           pierceCount: lvl >= 5 ? 2 : 1,
           damage: dmg,
+          attr: "agi",
           color: null
         });
       }
@@ -2319,7 +2322,7 @@ function updatePlayerWeapons(now) {
         if (Math.hypot(e.x - ox, e.y - oy) < e.size + 18) {
           if (!e.lastOrbHit || now - e.lastOrbHit >= 360) {
             e.lastOrbHit = now;
-            dealDamageToEnemy(e, orbDmg, "#c084fc");
+            dealDamageToEnemy(e, orbDmg, "#c084fc", "str");
           }
         }
       }
@@ -2344,6 +2347,7 @@ function updatePlayerWeapons(now) {
           angle: backAngle + off,
           pierceCount: 2 + Math.floor(lvl / 2),
           damage: dmg,
+          attr: "agi",
           color: "#fb923c"
         });
       }
@@ -2390,6 +2394,7 @@ function updatePlayerWeapons(now) {
           angle: a,
           pierceCount: 1 + Math.floor(lvl / 3),
           damage: dmg,
+          attr: "int",
           color: "#fde047"
         });
       }
@@ -2416,7 +2421,7 @@ function updatePlayerWeapons(now) {
         if (b > 0 && dist > 320) break;
         hitSet.add(target);
         points.push({ x: target.x, y: target.y });
-        dealDamageToEnemy(target, dmg, "#60a5fa");
+        dealDamageToEnemy(target, dmg, "#60a5fa", "int");
         curX = target.x;
         curY = target.y;
       }
@@ -2459,7 +2464,7 @@ function updatePlayerWeapons(now) {
         const e = enemies[i];
         const d = Math.hypot(e.x - player.x, e.y - player.y);
         if (d <= maxR + e.size) {
-          dealDamageToEnemy(e, dmg, "#2dd4bf");
+          dealDamageToEnemy(e, dmg, "#2dd4bf", "str");
           if (d > 1 && !e.isBoss) {
             e.x += ((e.x - player.x) / d) * pushDist;
             e.y += ((e.y - player.y) / d) * pushDist;
@@ -2489,6 +2494,7 @@ function updatePlayerWeapons(now) {
           angle: aimAngle + off,
           pierceCount: 1,
           damage: dmg,
+          attr: "str",
           maxLife: 46, // Короткая дистанция полёта картечи
           color: "#f43f5e"
         });
@@ -2521,7 +2527,7 @@ function updatePlayerWeapons(now) {
           if (proj > 0) {
             const perpDist = Math.abs(relX * (-dirY) + relY * dirX);
             if (perpDist <= e.size + beamWidth) {
-              dealDamageToEnemy(e, dmg, "#e879f9");
+              dealDamageToEnemy(e, dmg, "#e879f9", "int");
             }
           }
         }
@@ -2578,7 +2584,7 @@ function updatePlayerWeapons(now) {
         for (let i = 0; i < enemies.length; i++) {
           const e = enemies[i];
           if (Math.hypot(e.x - sx, e.y - sy) <= radius + e.size) {
-            dealDamageToEnemy(e, dmg, "#facc15");
+            dealDamageToEnemy(e, dmg, "#facc15", "int");
           }
         }
         spawnParticles(sx, sy, "#fde047", 18);
@@ -2627,7 +2633,7 @@ function updatePlayerWeapons(now) {
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
         if (Math.hypot(e.x - player.x, e.y - player.y) <= maxR + e.size) {
-          dealDamageToEnemy(e, dmg, "#67e8f9");
+          dealDamageToEnemy(e, dmg, "#67e8f9", "int");
           e.slowUntil = now + slowDur;
         }
       }
@@ -2841,7 +2847,7 @@ function spawnSingleEnemy() {
       maxHealth: hp,
       damage: Math.round(15 * dmgScale),
       scoreValue: 1,
-      xpValue: 0.15,
+      xpValue: 1.0,
       coinChance: 0.28,
       coinAmount: 1,
       aggroEye: Math.random() < 0.4, // Часть «глазастых» агрится в большом радиусе
@@ -3186,6 +3192,13 @@ function damagePlayer(rawAmount, now) {
     return;
   }
 
+  // Ловкость: шанс полностью увернуться от удара (враг промахивается)
+  if ((player.dodgeChance || 0) > 0 && Math.random() < player.dodgeChance) {
+    player.invulnUntil = now + 300;
+    addFloatingText(player.x, player.y - 45, "MISS", "#2dd4bf");
+    return;
+  }
+
   const finalDamage = Math.max(1, Math.round(rawAmount * (1 - player.armor)));
   player.hp = Math.max(0, player.hp - finalDamage);
   lastDamageTime = now;
@@ -3250,7 +3263,7 @@ function updateBulletsAndProjectiles(now) {
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j];
         if (Math.hypot(e.x - m.x, e.y - m.y) <= m.aoeRadius + e.size) {
-          dealDamageToEnemy(e, m.damage, "#ef4444");
+          dealDamageToEnemy(e, m.damage, "#ef4444", "str");
         }
       }
       spawnParticles(m.x, m.y, "#ef4444", 16);
@@ -3277,7 +3290,7 @@ function updateBulletsAndProjectiles(now) {
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j];
         if (Math.hypot(e.x - mn.x, e.y - mn.y) <= mn.aoeRadius + e.size) {
-          dealDamageToEnemy(e, mn.damage, "#fb923c");
+          dealDamageToEnemy(e, mn.damage, "#fb923c", "str");
         }
       }
       spawnParticles(mn.x, mn.y, "#fb923c", 18);
@@ -3306,7 +3319,7 @@ function updateBulletsAndProjectiles(now) {
       }
       if (hitList.length > 0) {
         const perHit = pz.damage / hitList.length;
-        for (const e of hitList) dealDamageToEnemy(e, perHit, "#3b82f6");
+        for (const e of hitList) dealDamageToEnemy(e, perHit, "#3b82f6", "str");
       }
     }
   }
@@ -3343,7 +3356,7 @@ function updateBulletsAndProjectiles(now) {
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j];
         if (Math.hypot(e.x - bm.x, e.y - bm.y) <= bm.size + e.size) {
-          dealDamageToEnemy(e, bm.damage * 0.65, "#22d3ee");
+          dealDamageToEnemy(e, bm.damage * 0.65, "#22d3ee", "agi");
         }
       }
     }
@@ -3372,7 +3385,7 @@ function updateBulletsAndProjectiles(now) {
           e.y += (dy / d) * vx.pullStrength;
         }
         if (doTick) {
-          dealDamageToEnemy(e, vx.damage, "#c084fc");
+          dealDamageToEnemy(e, vx.damage, "#c084fc", "int");
         }
       }
     }
@@ -3399,6 +3412,7 @@ function updateBulletsAndProjectiles(now) {
           angle: a,
           pierceCount: 1,
           damage: tr.damage,
+          attr: "agi",
           color: "#34d399"
         });
       }
@@ -3419,7 +3433,7 @@ function updateBulletsAndProjectiles(now) {
       const e = enemies[j];
       if (e === rc.lastHitEnemy) continue;
       if (Math.hypot(e.x - rc.x, e.y - rc.y) <= rc.size + e.size) {
-        dealDamageToEnemy(e, rc.damage, "#f472b6");
+        dealDamageToEnemy(e, rc.damage, "#f472b6", "agi");
         rc.lastHitEnemy = e;
         rc.bouncesLeft--;
         if (rc.bouncesLeft <= 0) {
@@ -3584,6 +3598,12 @@ function updateEnemies(now) {
         });
       }
     } else if (enemy.type === "kamikaze") {
+      if (distance < 300 && !enemy.enraged) {
+        enemy.enraged = true;
+        // Телеграф самоподрыва: «!» + красная вспышка — у игрока есть миг уйти с линии
+        spawnParticles(enemy.x, enemy.y, "#ef4444", 12);
+        addFloatingText(enemy.x, enemy.y - 40, "!", "#ef4444");
+      }
       if (distance < 300) enemy.enraged = true;
       const spd = enemy.enraged ? enemy.speed * 1.75 : enemy.speed;
       steerEnemyWithLead(enemy, distance, spd, enemy.enraged ? 0.042 : 0.06);
@@ -3612,7 +3632,7 @@ function updateEnemies(now) {
     for (let j = bullets.length - 1; j >= 0; j--) {
       const bullet = bullets[j];
       if (Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y) < bullet.size + enemy.size) {
-        dealDamageToEnemy(enemy, bullet.damage);
+        dealDamageToEnemy(enemy, bullet.damage, bullet.color || "#fde047", bullet.attr || "agi");
         bullet.pierceCount--;
         if (bullet.pierceCount <= 0) {
           bullets.splice(j, 1);
@@ -3657,11 +3677,11 @@ function updateDrops(now) {
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, `+${healAmt} HP`, "#4ade80");
       } else if (d.kind === "overdrive") {
-        player.overdriveUntil = now + 5500;
+        player.overdriveUntil = now + 4000;
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
       } else if (d.kind === "shield") {
-        player.shieldUntil = now + 5000;
+        player.shieldUntil = now + 4000;
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
       }
@@ -4584,6 +4604,9 @@ function drawHUD(now) {
   for (const [wId, wLvl] of skillEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
     if (!meta || meta.kind === "boost") continue;
+    // Сверху только оружие и активные общие пассивки (шифт/крит/вампиризм);
+    // нитро имеет свою шкалу, атрибуты и бустеры иконок не имеют
+    if (meta.kind === "buff" && wId !== "buff_shift" && wId !== "buff_crit" && wId !== "buff_vamp") continue;
     if (slotX + 64 > GAME_WIDTH - 60) {
       slotX = 28;
       slotY += 60;
@@ -4736,14 +4759,21 @@ function applySelectedShipStats() {
   player.fireCooldown = ship.fireCooldown;
   player.speed = ship.moveSpeed;
   player.armor = ship.armor;
+  player.baseMaxHp = ship.maxHp;
+  player.baseArmor = ship.armor;
+  player.baseSpeed = ship.moveSpeed;
+  player.baseXpMult = ship.baseXpMult || 1.0;
   player.dmgMult = 1.0;
   player.hasteMult = 1.0;
   player.magnetMult = ship.baseMagnet || 1.0;
-  player.critChance = ship.baseCrit || 0.0;
+  player.critChance = 0.05 + (ship.baseCrit || 0.0); // Базовый крит 5% есть у всех с самого старта
   player.lifesteal = 0.0;     // Доля урона, возвращаемая HP (вампиризм)
   player.lifestealPool = 0.0; // Накопитель крошечных долей лечения
   player.xpMult = ship.baseXpMult || 1.0;
   player.coinBonus = 0.0;
+  player.attrDmgMult = { str: 1.0, agi: 1.0, int: 1.0 }; // Усиление урона по классу оружия (атрибуты)
+  player.dodgeChance = 0.0;     // Ловкость: шанс промаха врагов
+  player.splashChargeMult = 1.0;// Интеллект: скорость зарядки SPLASH-полосы
   player.nitroMaxFuel = 750;        // Стартовый бак нитро всего ~0.75 сек
   player.nitroRechargeMult = 1.0;
   player.shiftCooldownMs = 5000;    // Шифт закрыт со старта (откроется карточкой)
@@ -5102,11 +5132,11 @@ function stepGameWorld(now, dtScale) {
 
   updatePlayerWeapons(now);
 
-  // Плавное начало первые 1.5 минуты (0..90 сек): начинаем с редких одиночных врагов (~3.2 сек),
+  // Плавное начало первые 1.5 минуты (0..90 сек): начинаем с редких одиночных врагов (~2.6 сек),
   // постепенно разгоняясь к обычной формуле по уровню героя.
   const warmup = Math.min(1, runElapsedMs / 90000);
   const levelInterval = Math.max(700, 2600 - playerLevel * 110);
-  const baseInterval = 3250 * (1 - warmup) + levelInterval * warmup;
+  const baseInterval = 2600 * (1 - warmup) + levelInterval * warmup;
   // Во время дуэли с боссом спавн мелких врагов сильно приглушён (×3.2 медленнее);
   // а за ~40 очков до выхода босса спавн заранее затихает (×2.8) — поле подчищается само,
   // мобы не исчезают искусственно
