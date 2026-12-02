@@ -463,14 +463,14 @@ const UPGRADE_CATALOG = [
   },
   // --- ОБЩИЕ ПАССИВКИ (4 шт., для любого корабля) ---
   {
-    id: "buff_crit",
-    kind: "buff",
+    id: "boost_crit",
+    kind: "boost",
     attr: "gen",
-    name: "Крит-модуль",
+    name: "Крит-заряд",
     icon: "✵",
-    color: "#facc15",
-    newDesc: "+6% шанс крит. урона (x2)",
-    upgradeDesc: "+6% шанс крит. урона (x2)"
+    color: "#f87171",
+    newDesc: "CRIT STORM: 60% критов x2 на 4с",
+    upgradeDesc: "CRIT STORM: 60% критов x2 на 4с"
   },
   {
     id: "buff_vamp",
@@ -703,6 +703,7 @@ let player = {
   shipId: "scout",
   invulnUntil: 0,
   overdriveUntil: 0,
+  critUntil: 0,
   shieldUntil: 0,
   // Множители от пассивных баффов и уровни открытого оружия
   dmgMult: 1.0,
@@ -1243,6 +1244,7 @@ function shiftGameTimers(pausedFor) {
   if (player.invulnUntil > pauseStartTime) player.invulnUntil += pausedFor;
   if (player.overdriveUntil > pauseStartTime) player.overdriveUntil += pausedFor;
   if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
+  if (player.critUntil > pauseStartTime) player.critUntil += pausedFor;
   lastSpawnTime += pausedFor;
   for (const k in weaponTimers) weaponTimers[k] += pausedFor;
   for (const e of enemies) {
@@ -1314,8 +1316,6 @@ function devRemoveUpgrade(item) {
     // Аккуратно откатываем статы, накопленные этой пассивкой
     if (item.id === "buff_str" || item.id === "buff_agi" || item.id === "buff_int") {
       applyClassAttributeBuffs();
-    } else if (item.id === "buff_crit") {
-      player.critChance = Math.max(0.05, (player.critChance || 0) - 0.06 * lvl);
     } else if (item.id === "buff_vamp") {
       player.lifesteal = Math.max(0, (player.lifesteal || 0) - 0.005 * lvl);
     } else if (item.id === "buff_nitro") {
@@ -1461,8 +1461,22 @@ function getDirectorMods(now) {
   };
 }
 
+// Окно всплеска урона: массовые каскады (сплэш/молнии/нова) повышают шанс мини-слота
+let recentDamageEvents = [];
+function trackDamageEvent(amt) {
+  recentDamageEvents.push({ t: performance.now(), amt });
+  if (recentDamageEvents.length > 320) recentDamageEvents.splice(0, recentDamageEvents.length - 320);
+}
+function getBurstDamage(now, windowMs = 2500) {
+  recentDamageEvents = recentDamageEvents.filter(e => now - e.t <= windowMs);
+  let sum = 0;
+  for (const e of recentDamageEvents) sum += e.amt;
+  return sum;
+}
+
 function maybeTriggerKillSlot(isBoss = false) {
   if (gameOver || isLevelUpPaused || isPaused || pendingLevelUps > 0) return;
+  if (miniSlot.active) return;
   const now = performance.now();
   recentKillTimestamps.push(now);
   // Храним убийства за последние 1.35 сек для отслеживания серий (3x / 5x)
@@ -1476,14 +1490,23 @@ function maybeTriggerKillSlot(isBoss = false) {
 
   let chance = 0;
   if (isBoss) {
-    chance = 0.24;
+    chance = 0.45;
   } else if (streak >= 5) {
-    chance = 0.065;
+    chance = 0.11;
   } else if (streak >= 3) {
-    chance = 0.034;
+    chance = 0.06;
   } else {
-    chance = 0.022; // Очень редко при одиночных убийствах
+    chance = 0.035; // Одиночные убийства — базовый капающий шанс
   }
+
+  // Всплеск урона: выносишь много HP за короткое окно — слот подъезжает чаще.
+  // Эталон = HP среднего врага текущего тира (тот же скейлинг, что при спавне)
+  const diffMultRef = 1 + (score / 110) + Math.pow(score / 340, PHI * 0.95);
+  const refHp = Math.max(2, 2 * diffMultRef);
+  const burstRatio = getBurstDamage(now, 2500) / refHp;
+  if (burstRatio >= 3) chance += 0.12;
+  else if (burstRatio >= 2) chance += 0.07;
+  else if (burstRatio >= 1.3) chance += 0.035;
 
   // Режиссёр: «чудо на последнем издыхании», подталкивание при отставании/у цели, бонус отыгрыша
   const mods = getDirectorMods(now);
@@ -1495,11 +1518,12 @@ function maybeTriggerKillSlot(isBoss = false) {
 
   if (Math.random() < chance) {
     recentKillTimestamps = [];
+  recentDamageEvents = [];
     if (clutch) {
       clutchPending = true; // Следующая крутка этого слота — спасительная
       lastClutchTime = now;
     }
-    openLevelUpModal("kill");
+    triggerCombatMiniSlot();
   }
 }
 
@@ -1527,7 +1551,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     !(u.id === "buff_shift" && (player.buffs.buff_shift || 0) >= 6)
   );
   // Слоты от убийств (НЕ лвлапные): выпадают только бустеры и общие пассивки
-  const KILL_SLOT_POOL = ["boost_heal", "boost_shield", "boost_haste", "buff_nitro", "buff_shift", "buff_crit", "buff_vamp"];
+  const KILL_SLOT_POOL = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro", "buff_shift", "buff_vamp"];
   const rollPool = trigger === "levelup" ? pool : pool.filter(u => KILL_SLOT_POOL.includes(u.id));
   const pickRandom = (excludeIds = []) => {
     const filtered = rollPool.filter(u => !excludeIds.includes(u.id));
@@ -1597,7 +1621,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
 
   if (roll < ultraChance) {
     // При спасительной крутке предпочитаем карточки зачистки экрана и выживания
-    const CLUTCH_POOL = ["boost_heal", "boost_shield", "buff_nitro", "buff_crit", "buff_vamp"];
+    const CLUTCH_POOL = ["boost_heal", "boost_shield", "boost_crit", "buff_nitro", "buff_vamp"];
     const narrowed = clutch ? rollPool.filter(u => CLUTCH_POOL.includes(u.id)) : rollPool;
     const base = narrowed.length ? narrowed[Math.floor(Math.random() * narrowed.length)] : pickRandom();
     const win = makeCardInstance(base, true);
@@ -1810,11 +1834,14 @@ function applyUpgradeItem(item, levelsToGain = 1) {
         player.hp = Math.min(player.maxHp, player.hp + 20);
         addFloatingText(player.x, player.y - 30, "+20 HP", "#4ade80");
       } else if (item.id === "boost_shield") {
-        player.shieldUntil = bNow + 4000;
+        player.shieldUntil = Math.max(bNow, player.shieldUntil || 0) + 4000;
         addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
       } else if (item.id === "boost_haste") {
-        player.overdriveUntil = bNow + 4000;
+        player.overdriveUntil = Math.max(bNow, player.overdriveUntil || 0) + 4000;
         addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
+      } else if (item.id === "boost_crit") {
+        player.critUntil = Math.max(bNow, player.critUntil || 0) + 4000;
+        addFloatingText(player.x, player.y - 30, "CRIT STORM!", "#f87171");
       }
       playSfx("pickup_buff");
       continue;
@@ -1836,8 +1863,6 @@ function applyUpgradeItem(item, levelsToGain = 1) {
 
       if (item.id === "buff_str" || item.id === "buff_agi" || item.id === "buff_int") {
         applyClassAttributeBuffs();
-      } else if (item.id === "buff_crit") {
-        player.critChance = Math.min(0.75, (player.critChance || 0) + 0.06);
       } else if (item.id === "buff_vamp") {
         // Вампиризм: крошечное лечение от всего наносимого урона, качается медленно
         player.lifesteal = (player.lifesteal || 0) + 0.005;
@@ -1948,6 +1973,180 @@ function resolveSlotSpinOutcome(now) {
 
   if (contBtn) contBtn.classList.remove("hidden");
   updateSlotLeverUI();
+}
+
+// ============================================================================
+// БОЕВОЙ МИНИ-СЛОТ (kill-слоты): крутится в реальном времени вверху справа,
+// НЕ останавливая игру. Промах — сереет и уезжает; выигрыш — оставляет одну иконку.
+// ============================================================================
+let miniSlot = {
+  active: false,
+  spinning: false,
+  slideOut: false,
+  stopTimes: [0, 0, 0],
+  stopped: [false, false, false],
+  finalItems: [null, null, null],
+  finalDigits: [1, 1, 1],
+  outcome: "miss",
+  rewardItem: null,
+  hideAt: 0,
+  killAt: 0
+};
+
+const MINI_KILL_IDS = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro", "buff_shift", "buff_vamp"];
+let miniCyclePoolCache = null;
+function getMiniCyclePool() {
+  if (!miniCyclePoolCache) {
+    miniCyclePoolCache = UPGRADE_CATALOG.filter(u => MINI_KILL_IDS.includes(u.id));
+  }
+  return miniCyclePoolCache;
+}
+
+function updateMiniReelDOM(i, item, digit) {
+  const col = document.getElementById("miniCol" + i);
+  const dEl = document.getElementById("miniDigit" + i);
+  const iEl = document.getElementById("miniIcon" + i);
+  const nEl = document.getElementById("miniName" + i);
+  if (!col || !item) return;
+  if (dEl) dEl.textContent = digit;
+  if (iEl) { iEl.textContent = item.icon; iEl.style.color = item.color; }
+  if (nEl) nEl.textContent = item.name;
+  col.style.setProperty("--mc", item.color || "#38e0ff");
+}
+
+function triggerCombatMiniSlot() {
+  if (miniSlot.active || gameOver) return;
+  const rolled = rollSlotReelsOutcome("kill", false);
+  const now = performance.now();
+  miniSlot.active = true;
+  miniSlot.spinning = true;
+  miniSlot.slideOut = false;
+  miniSlot.stopTimes = [now + 1300, now + 1900, now + 2500];
+  miniSlot.stopped = [false, false, false];
+  miniSlot.finalItems = rolled.items;
+  miniSlot.finalDigits = rolled.digits;
+  miniSlot.outcome = rolled.outcome;
+  miniSlot.rewardItem = rolled.rewardItem;
+  miniSlot.hideAt = 0;
+  miniSlot.killAt = 0;
+
+  const el = document.getElementById("combatMiniSlot");
+  if (!el) return;
+  el.classList.remove("mini-slot-hidden", "mini-miss");
+  const reelsRow = document.getElementById("miniReelsRow");
+  const winBox = document.getElementById("miniSlotWin");
+  if (reelsRow) reelsRow.classList.remove("hidden");
+  if (winBox) winBox.classList.add("hidden");
+
+  const pool = getMiniCyclePool();
+  for (let i = 0; i < 3; i++) {
+    updateMiniReelDOM(i, pool[Math.floor(Math.random() * pool.length)], 1 + Math.floor(Math.random() * 9));
+  }
+  playSfx("slot_tick");
+}
+
+function resolveMiniSlotOutcome(now) {
+  miniSlot.spinning = false;
+  const item = miniSlot.rewardItem;
+  const digits = miniSlot.finalDigits;
+  const d0 = digits[0], d1 = digits[1], d2 = digits[2];
+  const isDigitTriple = d0 === d1 && d1 === d2;
+  const isDigitPair = !isDigitTriple && (d0 === d1 || d1 === d2 || d0 === d2);
+
+  // Цифры работают как в большом слоте: пара = +XP, тройная = +XP и SPLASH! супер-удар
+  if (isDigitTriple) {
+    addPlayerXp(3.5, false);
+    pendingSplashStrike = true;
+  } else if (isDigitPair) {
+    addPlayerXp(1.6, false);
+  }
+
+  // Pity-таймер и подушка эйфории — та же механика режиссёра
+  if (miniSlot.outcome === "ultra" || isDigitTriple) {
+    drySpins = 0;
+    graceUntil = now + 6500;
+    playSfx("slot_ultra");
+  } else {
+    drySpins++;
+  }
+
+  const itemWin = (miniSlot.outcome === "ultra" || miniSlot.outcome === "pair") && item;
+  const digitOnlyWin = !itemWin && (isDigitTriple || isDigitPair);
+  const el = document.getElementById("combatMiniSlot");
+
+  if (!itemWin && !digitOnlyWin) {
+    // Чистый промах: виджет сереет, короткая пауза на осознание — и уезжает
+    if (el) el.classList.add("mini-miss");
+    miniSlot.hideAt = now + 950;
+    return;
+  }
+
+  // Выигрыш: барабаны схлопываются, остаётся одна иконка выпавшего
+  const reelsRow = document.getElementById("miniReelsRow");
+  const winBox = document.getElementById("miniSlotWin");
+  const winIcon = document.getElementById("miniWinIcon");
+  const winName = document.getElementById("miniWinName");
+  const winSub = document.getElementById("miniWinSub");
+
+  if (itemWin) {
+    const lvls = miniSlot.outcome === "ultra" ? 2 : 1;
+    applyUpgradeItem(item, lvls);
+    if (winIcon) { winIcon.textContent = item.icon; winIcon.style.color = item.color; }
+    if (winName) winName.textContent = item.name;
+    if (winSub) {
+      winSub.textContent = miniSlot.outcome === "ultra" ? "ULTRA X2!" : (item.kind === "boost" ? item.newDesc : "+1 уровень");
+    }
+  } else {
+    // Совпали только цифры (предметной комбинации нет)
+    if (winIcon) { winIcon.textContent = isDigitTriple ? "✺" : "✦"; winIcon.style.color = "#fde047"; }
+    if (winName) winName.textContent = isDigitTriple ? "SPLASH!" : "+XP";
+    if (winSub) winSub.textContent = isDigitTriple ? "супер-удар заряжен" : "немного опыта";
+  }
+  if (reelsRow) reelsRow.classList.add("hidden");
+  if (winBox) winBox.classList.remove("hidden");
+  miniSlot.hideAt = now + 1500;
+}
+
+function updateCombatMiniSlot(now) {
+  if (!miniSlot.active) return;
+  const el = document.getElementById("combatMiniSlot");
+  if (!el) { miniSlot.active = false; return; }
+
+  if (miniSlot.spinning) {
+    let allStopped = true;
+    const pool = getMiniCyclePool();
+    for (let i = 0; i < 3; i++) {
+      if (!miniSlot.stopped[i]) {
+        if (now >= miniSlot.stopTimes[i]) {
+          miniSlot.stopped[i] = true;
+          updateMiniReelDOM(i, miniSlot.finalItems[i], miniSlot.finalDigits[i]);
+          playSfx("slot_tick");
+        } else {
+          allStopped = false;
+          // Быстрое мелькание предметов и цифр во время крутки
+          const stepMs = 90;
+          if (Math.floor(now / stepMs) !== Math.floor((now - 16) / stepMs)) {
+            updateMiniReelDOM(i, pool[Math.floor(Math.random() * pool.length)], 1 + Math.floor(Math.random() * 9));
+          }
+        }
+      }
+    }
+    if (allStopped) resolveMiniSlotOutcome(now);
+    return;
+  }
+
+  // Исход показан: ждём момента ухода, затем полное скрытие после анимации сдвига
+  if (miniSlot.hideAt && now >= miniSlot.hideAt && !miniSlot.slideOut) {
+    miniSlot.slideOut = true;
+    el.classList.add("mini-slot-hidden");
+    miniSlot.killAt = now + 460;
+  }
+  if (miniSlot.killAt && now >= miniSlot.killAt) {
+    miniSlot.active = false;
+    miniSlot.slideOut = false;
+    miniSlot.killAt = 0;
+    miniSlot.hideAt = 0;
+  }
 }
 
 function updateSlotMachine(now) {
@@ -2091,8 +2290,8 @@ function findHighestHpEnemy() {
   return best;
 }
 
-function addFloatingText(x, y, text, color = "#ffffff") {
-  floatingTexts.push({ x, y, text, color, life: 90, maxLife: 90 });
+function addFloatingText(x, y, text, color = "#ffffff", size = 30) {
+  floatingTexts.push({ x, y, text, color, life: 90, maxLife: 90, size });
 }
 
 function spawnParticles(x, y, color, count = 10) {
@@ -2127,11 +2326,18 @@ function applyLifestealHeal(amount) {
 function dealDamageToEnemy(enemy, dmg, hitColor = "#fde047", attr = null) {
   let finalDmg = dmg;
   if (attr && player.attrDmgMult) finalDmg *= player.attrDmgMult[attr] || 1;
-  if (player.critChance > 0 && Math.random() < player.critChance) {
+  // Криты существуют только пока горит окно CRIT STORM — шанс высокий (60%)
+  const critActive = performance.now() < (player.critUntil || 0);
+  const isCrit = critActive && Math.random() < 0.6;
+  if (isCrit) {
     finalDmg *= 2.0;
-    hitColor = "#facc15";
+    hitColor = "#f87171";
   }
   enemy.health -= finalDmg;
+  trackDamageEvent(finalDmg);
+  if (isCrit) {
+    addFloatingText(enemy.x, enemy.y - 30, "" + Math.round(finalDmg), "#ef4444", 38);
+  }
   applyLifestealHeal(finalDmg);
   spawnParticles(enemy.x, enemy.y, hitColor, 3);
   playSfx("hit");
@@ -2176,6 +2382,7 @@ function triggerTopBarSplash(now = performance.now()) {
     if (e.type === "comet") continue;
     const cut = e.maxHealth * (5 / 8);
     e.health -= cut;
+    trackDamageEvent(cut);
     // Вампиризм от сплэш-урона сильно приглушён (бьёт сразу по всей карте)
     applyLifestealHeal(cut * 0.3);
     spawnParticles(e.x, e.y, "#67e8f9", 7);
@@ -2213,6 +2420,7 @@ function triggerHalfSplash(now = performance.now()) {
     if (Math.hypot(e.x - player.x, e.y - player.y) <= R + e.size) {
       const cut = e.maxHealth * (e.isBoss ? 0.125 : 0.25);
       e.health -= cut;
+      trackDamageEvent(cut);
       applyLifestealHeal(cut * 0.3);
       spawnParticles(e.x, e.y, "#38bdf8", 5);
     }
@@ -3150,6 +3358,7 @@ function spawnEnemyDrops(enemy) {
     }
     drops.push({ x: enemy.x - 35, y: enemy.y, kind: "heal", size: 24, life: 900 });
     drops.push({ x: enemy.x + 35, y: enemy.y, kind: "shield", size: 24, life: 900 });
+    drops.push({ x: enemy.x, y: enemy.y - 40, kind: "crit", size: 24, life: 900 });
     return;
   }
 
@@ -3172,7 +3381,9 @@ function spawnEnemyDrops(enemy) {
   if (Math.random() < helpChance) {
     const r = Math.random();
     const healW = dirDrop.hpRatio < 0.5 ? 0.68 : 0.45;
-    const kind = r < healW ? "heal" : r < healW + 0.33 ? "overdrive" : "shield";
+    // Оставшуюся после хила долю поровну делят овердрайв, щит и крит-заряд
+    const restW = (1 - healW) / 3;
+    const kind = r < healW ? "heal" : r < healW + restW ? "overdrive" : r < healW + restW * 2 ? "shield" : "crit";
     drops.push({
       x: enemy.x + getRandomInt(-18, 18),
       y: enemy.y + getRandomInt(-18, 18),
@@ -3677,13 +3888,17 @@ function updateDrops(now) {
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, `+${healAmt} HP`, "#4ade80");
       } else if (d.kind === "overdrive") {
-        player.overdriveUntil = now + 4000;
+        player.overdriveUntil = Math.max(now, player.overdriveUntil || 0) + 4000;
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "OVERDRIVE!", "#38bdf8");
       } else if (d.kind === "shield") {
-        player.shieldUntil = now + 4000;
+        player.shieldUntil = Math.max(now, player.shieldUntil || 0) + 4000;
         playSfx("pickup_buff");
         addFloatingText(player.x, player.y - 30, "ENERGY SHIELD!", "#60a5fa");
+      } else if (d.kind === "crit") {
+        player.critUntil = Math.max(now, player.critUntil || 0) + 4000;
+        playSfx("pickup_buff");
+        addFloatingText(player.x, player.y - 30, "CRIT STORM!", "#f87171");
       }
       drops.splice(i, 1);
     }
@@ -3930,6 +4145,23 @@ function drawDrops() {
         ctx.lineTo(-1, -2);
         ctx.closePath();
         ctx.fill();
+      }
+    } else if (d.kind === "crit") {
+      ctx.fillStyle = "#b91c1c";
+      ctx.strokeStyle = "#fca5a5";
+      ctx.lineWidth = 3;
+      drawRegularPolygon(ctx, 0, 0, d.size, 5, -Math.PI / 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      for (let k = 0; k < 3; k++) {
+        const a = (Math.PI / 3) * k;
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * d.size * 0.45, -Math.sin(a) * d.size * 0.45);
+        ctx.lineTo(Math.cos(a) * d.size * 0.45, Math.sin(a) * d.size * 0.45);
+        ctx.stroke();
       }
     } else if (d.kind === "shield") {
       if (hasSprite("drop_shield")) {
@@ -4329,7 +4561,7 @@ function drawParticlesAndTexts() {
   for (const ft of floatingTexts) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-    ctx.font = "bold 30px Arial";
+    ctx.font = "bold " + (ft.size || 30) + "px Arial";
     ctx.fillStyle = ft.color;
     ctx.textAlign = "center";
     ctx.fillText(ft.text, ft.x, ft.y);
@@ -4604,9 +4836,9 @@ function drawHUD(now) {
   for (const [wId, wLvl] of skillEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
     if (!meta || meta.kind === "boost") continue;
-    // Сверху только оружие и активные общие пассивки (шифт/крит/вампиризм);
+    // Сверху только оружие и активные общие пассивки (шифт/вампиризм);
     // нитро имеет свою шкалу, атрибуты и бустеры иконок не имеют
-    if (meta.kind === "buff" && wId !== "buff_shift" && wId !== "buff_crit" && wId !== "buff_vamp") continue;
+    if (meta.kind === "buff" && wId !== "buff_shift" && wId !== "buff_vamp") continue;
     if (slotX + 64 > GAME_WIDTH - 60) {
       slotX = 28;
       slotY += 60;
@@ -4658,6 +4890,12 @@ function drawHUD(now) {
     const sec = ((player.shieldUntil - now) / 1000).toFixed(1);
     ctx.fillStyle = "#60a5fa";
     ctx.fillText(`SHIELD: ${sec}s`, 28, buffY);
+    buffY += 32;
+  }
+  if (now < player.critUntil) {
+    const sec = ((player.critUntil - now) / 1000).toFixed(1);
+    ctx.fillStyle = "#f87171";
+    ctx.fillText(`CRIT: ${sec}s`, 28, buffY);
   }
 
   // 5. Вертикальная лазерная полоса НИТРО слева внизу (кислотно-зелёный -> сине-голубой)
@@ -4766,7 +5004,7 @@ function applySelectedShipStats() {
   player.dmgMult = 1.0;
   player.hasteMult = 1.0;
   player.magnetMult = ship.baseMagnet || 1.0;
-  player.critChance = 0.05 + (ship.baseCrit || 0.0); // Базовый крит 5% есть у всех с самого старта
+  player.critChance = 0; // Пассивного крита не существует — криты только от временного бустера CRIT STORM
   player.lifesteal = 0.0;     // Доля урона, возвращаемая HP (вампиризм)
   player.lifestealPool = 0.0; // Накопитель крошечных долей лечения
   player.xpMult = ship.baseXpMult || 1.0;
@@ -4804,6 +5042,7 @@ function resetBattleState() {
   player.invulnUntil = 0;
   player.overdriveUntil = 0;
   player.shieldUntil = 0;
+  player.critUntil = 0;
 
   score = 0;
   runCoins = 0;
@@ -4819,6 +5058,7 @@ function resetBattleState() {
   waveSpawnLeft = 0;
   lastWaveTick = 0;
   recentKillTimestamps = [];
+  recentDamageEvents = [];
   pendingSplashStrike = false;
   // Сброс режиссёра; обидная смерть у цели → скрытый буст удачи первых ~25 сек забега
   lastDamageTime = 0;
@@ -5002,7 +5242,7 @@ function reviveGame() {
   if (reviveNearMiss) {
     reviveNearMiss = false;
     clutchPending = true;
-    openLevelUpModal("kill");
+    triggerCombatMiniSlot();
   }
 }
 
@@ -5214,6 +5454,7 @@ function gameLoop(now = performance.now()) {
   drawBackground();
 
   if (gameStarted) {
+    updateCombatMiniSlot(now);
     if (isLevelUpPaused) {
       updateSlotMachine(now);
     }

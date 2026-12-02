@@ -1,4 +1,4 @@
-* {
+﻿* {
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
@@ -1819,4 +1819,131 @@ html, body {
 .ship-attr-legend .hl b {
   color: #fde047;
   text-shadow: 0 0 8px rgba(253, 224, 71, 0.45);
+}
+
+/* === Боевой мини-слот DMW (kill-слоты в реальном времени) === */
+#combatMiniSlot {
+  position: absolute;
+  top: 118px;
+  right: 24px;
+  width: 400px;
+  z-index: 15;
+  border: 3px solid rgba(56, 224, 255, 0.85);
+  border-radius: 22px;
+  background: rgba(8, 14, 26, 0.85);
+  box-shadow: 0 0 18px rgba(56, 224, 255, 0.45), inset 0 0 26px rgba(56, 224, 255, 0.12);
+  padding: 16px 14px 12px;
+  transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.3s ease, filter 0.35s ease;
+  pointer-events: none;
+}
+
+#combatMiniSlot.mini-slot-hidden {
+  transform: translateX(500px);
+  opacity: 0;
+}
+
+/* Промах: виджет сереет и тускнеет перед уходом */
+#combatMiniSlot.mini-miss {
+  filter: grayscale(0.85);
+  opacity: 0.45;
+}
+
+.mini-reels-row.hidden {
+  display: none;
+}
+
+.mini-reels-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.mini-reel-col {
+  position: relative;
+  flex: 1;
+  border: 2px solid var(--mc, #38e0ff);
+  border-radius: 14px;
+  background: rgba(15, 22, 38, 0.92);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 4px 7px;
+  min-height: 106px;
+  box-shadow: 0 0 10px rgba(56, 224, 255, 0.18);
+}
+
+.mini-digit {
+  position: absolute;
+  top: -13px;
+  left: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0b1120;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #e2e8f0;
+  z-index: 2;
+}
+
+.mini-icon {
+  font-size: 44px;
+  line-height: 1.1;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.mini-name {
+  margin-top: 6px;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.78);
+  border-radius: 8px;
+  padding: 2px 8px;
+  color: #e2e8f0;
+  white-space: nowrap;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Выигрыш: барабаны схлопываются, остаётся одна иконка */
+.mini-win {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 4px;
+}
+
+.mini-win.hidden {
+  display: none;
+}
+
+.mini-win-icon {
+  font-size: 64px;
+  line-height: 1.1;
+  filter: drop-shadow(0 0 16px currentColor);
+  animation: miniWinPulse 0.5s ease-in-out infinite alternate;
+}
+
+.mini-win-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mini-win-sub {
+  font-size: 12px;
+  color: #7dd3fc;
+  margin-top: 2px;
+}
+
+@keyframes miniWinPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.14); }
 }

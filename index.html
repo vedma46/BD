@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=55" />
+  <link rel="stylesheet" href="style.css?v=58" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -338,8 +338,34 @@
         </button>
       </div>
     </div>
+
+    <!-- Боевой мини-слот DMW: крутится в реальном времени вверху справа, не останавливая бой -->
+    <div id="combatMiniSlot" class="mini-slot-hidden">
+      <div id="miniReelsRow" class="mini-reels-row">
+        <div class="mini-reel-col" id="miniCol0">
+          <span class="mini-digit" id="miniDigit0">7</span>
+          <div class="mini-icon" id="miniIcon0">✚</div>
+          <div class="mini-name" id="miniName0">Аптечка</div>
+        </div>
+        <div class="mini-reel-col" id="miniCol1">
+          <span class="mini-digit" id="miniDigit1">7</span>
+          <div class="mini-icon" id="miniIcon1">⚡</div>
+          <div class="mini-name" id="miniName1">Цепная молния</div>
+        </div>
+        <div class="mini-reel-col" id="miniCol2">
+          <span class="mini-digit" id="miniDigit2">7</span>
+          <div class="mini-icon" id="miniIcon2">♥</div>
+          <div class="mini-name" id="miniName2">Вампиризм</div>
+        </div>
+      </div>
+      <div id="miniSlotWin" class="mini-win hidden">
+        <div class="mini-win-icon" id="miniWinIcon">✚</div>
+        <div class="mini-win-name" id="miniWinName">Аптечка</div>
+        <div class="mini-win-sub" id="miniWinSub">+20 HP</div>
+      </div>
+    </div>
   </div>
 
-  <script src="game.js?v=55"></script>
+  <script src="game.js?v=58"></script>
 </body>
 </html>
