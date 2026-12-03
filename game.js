@@ -3287,7 +3287,7 @@ function updateBossBehavior(boss, now) {
             isBoss: false,
             isBossClone: true,
             bossType: "mirage",
-            size: 80,
+            size: 100,
             speed: 0.58 * ENEMY_SPEED_MULT,
             health: cloneHp,
             maxHealth: cloneHp,
@@ -4634,33 +4634,63 @@ function drawMoveClickMarkers(now) {
 function drawHUD(now) {
   ctx.save();
 
-  const hpBarX = 28;
-  const hpBarW = 360;
-
-  // 1. Полоска опыта (XP) и уровня персонажа (LVL) сверху (полоска HP теперь прямо под кораблём!)
-  const xpBarY = 26;
-  const xpBarH = 28;
-  const xpRatio = Math.min(1, Math.max(0, playerXp / xpToNext));
-
-  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
-  ctx.lineWidth = 2.5;
-  ctx.fillRect(hpBarX, xpBarY, hpBarW, xpBarH);
-  ctx.strokeRect(hpBarX, xpBarY, hpBarW, xpBarH);
-
-  ctx.fillStyle = "#0ea5e9";
-  ctx.fillRect(hpBarX + 2, xpBarY + 2, (hpBarW - 4) * xpRatio, xpBarH - 4);
-
+  // 1. Карточка аватара корабля с бейджем LVL + инфо-блок (скошенные шрифты)
+  const rr = (x, y, w, h, r) => {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  };
+  const avX = 34, avY = 24, avS = 112;
+  ctx.fillStyle = "rgba(8, 14, 26, 0.88)";
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 3;
+  rr(avX, avY, avS, avS, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(avX + 5, avY + 5, avS - 10, avS - 10);
+  ctx.clip();
+  ctx.translate(avX + avS / 2, avY + avS / 2 - 6);
+  drawShipSprite(ctx, player.shipId, 30);
+  ctx.restore();
+  // Циановый бейдж уровня внизу карточки
+  ctx.font = "italic 800 24px Arial";
+  const lvlTxt = `LVL ${playerLevel}`;
+  const lvlW = ctx.measureText(lvlTxt).width + 32;
+  rr(avX + (avS - lvlW) / 2, avY + avS - 16, lvlW, 30, 15);
+  ctx.fillStyle = "#0284c7";
+  ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 19px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`LVL ${playerLevel} (${Math.floor(playerXp)}/${xpToNext} XP)`, hpBarX + hpBarW / 2, xpBarY + xpBarH / 2 + 1);
+  ctx.fillText(lvlTxt, avX + avS / 2, avY + avS - 16 + 16);
+
+  // Инфо-блок справа от аватара: имя / SCORE / COINS
+  const shipMeta = SHIPS.find(sh => sh.id === player.shipId) || SHIPS[0];
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "italic 800 28px Arial";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(shipMeta.name, 176, 48);
+  ctx.font = "italic 800 40px Arial";
+  const scoreStr = `SCORE: ${score}`;
+  ctx.fillText(scoreStr, 176, 92);
+  ctx.font = "italic 800 32px Arial";
+  ctx.fillStyle = "#ffd84d";
+  ctx.fillText(`COINS: ${saveData.coins}`, 176, 134);
+  if (comboMult > 1) {
+    const comboColors = { 2: "#4ade80", 3: "#22d3ee", 5: "#c084fc", 8: "#f472b6", 13: "#fde047" };
+    ctx.fillStyle = comboColors[comboMult] || "#4ade80";
+    ctx.font = "italic 800 26px Arial";
+    ctx.textAlign = "right";
+    ctx.fillText(`COMBO x${comboMult}`, 430, 96);
+    ctx.textAlign = "left";
+  }
 
   // 1.5. Верхняя правая перламутровая полоса заряда SPLASH! + 3 звезды забега (144 / 377 / 610)
-  const starBarX = hpBarX + hpBarW + 36;
-  const starBarW = 290;
-  const starBarY = xpBarY + xpBarH / 2;
+  const starBarX = 440;
+  const starBarW = 490;
+  const starBarY = 46;
   const maxStarScore = RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
   const splashRatio = getSplashBarRatio();
   const splashReady = splashRatio >= 1;
@@ -4720,9 +4750,9 @@ function drawHUD(now) {
 
   // Большая длинная кнопка странной ломаной хаотичной формы под заполненной полосой
   if (splashReady) {
-    const btnX = starBarX - 34;
-    const btnW = starBarW + 68;
-    const btnY = starBarY + barH / 2 + 16;
+    const btnX = starBarX + 12;
+    const btnW = starBarW - 24;
+    const btnY = starBarY + barH / 2 + 30;
     const btnH = 54;
     const pulse = 0.78 + 0.22 * Math.sin((now || 0) * 0.012);
     const jagSeed = Math.floor((now || 0) / 150); // зубцы «передёргиваются» каждые ~150 мс
@@ -4757,7 +4787,7 @@ function drawHUD(now) {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.font = "bold 36px Arial";
+    ctx.font = "italic 800 36px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.strokeStyle = "#0f172a";
@@ -4768,8 +4798,8 @@ function drawHUD(now) {
     ctx.restore();
   } else if (splashRatio >= HALF_SPLASH_RATIO) {
     // Стадия второй звезды: компактная ломаная кнопка полу-сплэша BUMP! (радиус ~полэкрана)
-    const hbX = starBarX + 18;
-    const hbW = starBarW - 36;
+    const hbX = starBarX + 14;
+    const hbW = starBarW - 28;
     const hbY = starBarY + barH / 2 + 14;
     const hbH = 38;
     const pulse = 0.62 + 0.22 * Math.sin((now || 0) * 0.011);
@@ -4800,7 +4830,7 @@ function drawHUD(now) {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.font = "bold 22px Arial";
+    ctx.font = "italic 800 22px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.strokeStyle = "#0f172a";
@@ -4811,37 +4841,44 @@ function drawHUD(now) {
     ctx.restore();
   }
 
-  // 2. Счёт и общий баланс COINS
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.font = "bold 36px Arial";
+  // 2. Скошенный XP-бар-параллелограмм под аватаром и счётом
+  const xpBarX = 34, xpBarY = 165, xpBarW = 386, xpBarH = 34, xpSkew = 16;
+  const xpRatio = Math.min(1, Math.max(0, playerXp / xpToNext));
+  ctx.beginPath();
+  ctx.moveTo(xpBarX + xpSkew, xpBarY);
+  ctx.lineTo(xpBarX + xpBarW, xpBarY);
+  ctx.lineTo(xpBarX + xpBarW - xpSkew, xpBarY + xpBarH);
+  ctx.lineTo(xpBarX, xpBarY + xpBarH);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = "#0ea5e9";
+  ctx.fillRect(xpBarX, xpBarY, xpBarW * xpRatio, xpBarH);
+  ctx.restore();
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(`SCORE: ${score}`, 28, 92);
-
-  if (comboMult > 1) {
-    const comboColors = { 2: "#4ade80", 3: "#22d3ee", 5: "#c084fc", 8: "#f472b6", 13: "#fde047" };
-    ctx.font = "bold 34px Arial";
-    ctx.fillStyle = comboColors[comboMult] || "#4ade80";
-    ctx.fillText(`COMBO x${comboMult}`, 430, 92);
-  }
-
-  ctx.font = "bold 30px Arial";
-  ctx.fillStyle = "#ffd84d";
-  ctx.fillText(`COINS: ${saveData.coins}`, 28, 130);
+  ctx.font = "italic 800 22px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`LVL ${playerLevel} (${Math.floor(playerXp)}/${xpToNext} XP)`, xpBarX + xpBarW / 2, xpBarY + xpBarH / 2 + 1);
 
   // 3. Значки собранных навыков: оружие + пассивки (переносятся на 2-ю и 3-ю строку)
   const skillEntries = [...Object.entries(player.weapons), ...Object.entries(player.buffs)];
-  let slotX = 28;
-  let slotY = 148;
+  let slotX = 34;
+  let slotY = 218;
   for (const [wId, wLvl] of skillEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
     if (!meta || meta.kind === "boost") continue;
     // Сверху только оружие и активные общие пассивки (шифт/вампиризм);
     // нитро имеет свою шкалу, атрибуты и бустеры иконок не имеют
     if (meta.kind === "buff" && wId !== "buff_shift" && wId !== "buff_vamp") continue;
-    if (slotX + 64 > GAME_WIDTH - 60) {
-      slotX = 28;
-      slotY += 60;
+    if (slotX + 78 > GAME_WIDTH - 60) {
+      slotX = 34;
+      slotY += 86;
     }
     // У шифта: пока навык на перезарядке — иконка сереет и на ней ползёт зелёная полоска
     const isShift = wId === "buff_shift";
@@ -4853,33 +4890,40 @@ function drawHUD(now) {
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.strokeStyle = meta.color;
     ctx.lineWidth = 2.5;
-    ctx.fillRect(slotX, slotY, 64, 52);
-    ctx.strokeRect(slotX, slotY, 64, 52);
+    rr(slotX, slotY, 78, 78, 12);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.fillStyle = meta.color;
-    ctx.font = "bold 24px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(meta.icon, slotX + 32, slotY + 26);
+    ctx.font = "italic 800 36px Arial";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    const im = ctx.measureText(meta.icon);
+    const abl = im.actualBoundingBoxLeft || 0, abr = im.actualBoundingBoxRight || im.width;
+    const aba = im.actualBoundingBoxAscent || 28, abd = im.actualBoundingBoxDescent || 8;
+    ctx.fillText(meta.icon, slotX + 39 - (abl + abr) / 2, slotY + 30 + (aba - abd) / 2);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 16px Arial";
-    ctx.fillText(`Lv.${wLvl}`, slotX + 32, slotY + 46);
+    ctx.font = "italic 800 16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`Lv.${wLvl}`, slotX + 39, slotY + 66);
     ctx.restore();
 
     // Маленькая зелёная полоска перезарядки под иконкой шифта
     if (isShift) {
       ctx.fillStyle = "rgba(2, 6, 14, 0.95)";
-      ctx.fillRect(slotX + 5, slotY + 55, 54, 5);
+      ctx.fillRect(slotX + 6, slotY + 81, 66, 5);
       ctx.fillStyle = "#4ade80";
-      ctx.fillRect(slotX + 5, slotY + 55, 54 * shiftFrac, 5);
+      ctx.fillRect(slotX + 6, slotY + 81, 66 * shiftFrac, 5);
     }
-    slotX += 72;
+    slotX += 86;
   }
 
   // 4. Таймеры временных баффов с дропов
   ctx.textAlign = "left";
-  let buffY = 232;
-  ctx.font = "bold 25px Arial";
+  let buffY = 330;
+  ctx.font = "italic 800 25px Arial";
   if (now < player.overdriveUntil) {
     const sec = ((player.overdriveUntil - now) / 1000).toFixed(1);
     ctx.fillStyle = "#38bdf8";
@@ -4899,10 +4943,10 @@ function drawHUD(now) {
   }
 
   // 5. Вертикальная лазерная полоса НИТРО слева внизу (кислотно-зелёный -> сине-голубой)
-  const nBarX = 34;
-  const nBarY = 1280;
-  const nBarW = 16;
-  const nBarH = 290;
+  const nBarX = 30;
+  const nBarY = 1500;
+  const nBarW = 22;
+  const nBarH = 390;
   const maxNitro = player.nitroMaxFuel || 750;
   const nitroRatio = Math.max(0, Math.min(1, nitroFuel / maxNitro));
   const fillH = nBarH * nitroRatio;
@@ -4926,7 +4970,7 @@ function drawHUD(now) {
     ctx.fillRect(nBarX + nBarW / 2 - 1.5, nBarY + (nBarH - fillH) + 2, 3, Math.max(0, fillH - 4));
   }
 
-  ctx.font = "bold 15px Arial";
+  ctx.font = "italic 800 16px Arial";
   ctx.fillStyle = nitroActive ? "#a3e635" : "#67e8f9";
   ctx.fillText("NITRO", nBarX + nBarW / 2, nBarY - 14);
   ctx.restore();
@@ -4940,7 +4984,7 @@ function drawHUD(now) {
     const bossRatio = Math.max(0, activeBoss.health / activeBoss.maxHealth);
 
     ctx.fillStyle = "#fca5a5";
-    ctx.font = "bold 30px Arial";
+    ctx.font = "italic 800 30px Arial";
     ctx.textAlign = "center";
     ctx.fillText(activeBoss.title, GAME_WIDTH / 2, by - 14);
 
@@ -5545,7 +5589,7 @@ function handlePointerStart(clientX, clientY) {
   // 1) Клик по полосе SPLASH: полный заряд — большой удар по всей карте,
   //    стадия второй звезды (>=~62%) — слабый BUMP! в радиусе ~полэкрана
   const splashR = getSplashBarRatio();
-  if (pt.x >= 360 && pt.x <= 810 && pt.y >= 8 && pt.y <= 140) {
+  if (pt.x >= 400 && pt.x <= 980 && pt.y >= 8 && pt.y <= 160) {
     if (splashR >= 1 && triggerTopBarSplash(now)) return;
     if (splashR >= HALF_SPLASH_RATIO && triggerHalfSplash(now)) return;
   }

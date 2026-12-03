@@ -92,8 +92,9 @@ html, body {
 .meta-bar {
   display: flex;
   gap: 36px;
-  justify-content: center;
+  justify-content: space-between;
   width: 100%;
+  margin-top: -42px;
 }
 
 .meta-pill {
@@ -102,7 +103,8 @@ html, body {
   border-radius: 40px;
   padding: 16px 38px;
   font-size: 36px;
-  font-weight: 700;
+  font-weight: 800;
+  font-style: italic;
   letter-spacing: 1px;
   display: flex;
   align-items: center;
@@ -621,30 +623,6 @@ html, body {
 
 #menuOverlay #startButton:active {
   transform: translateX(-50%) scale(0.94);
-}
-
-/* Кнопка магазина под кнопкой старта (чуть меньше) */
-.corner-shop-btn {
-  position: absolute;
-  top: 1420px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 16px 38px;
-  border-radius: 22px;
-  border: 3px solid rgba(255, 205, 56, 0.55);
-  background: linear-gradient(135deg, rgba(120, 85, 15, 0.9), rgba(60, 42, 8, 0.95));
-  color: #ffd84d;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.corner-shop-btn:active {
-  transform: translateX(-50%) scale(0.94);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
 /* Окно магазина кораблей */
@@ -1578,13 +1556,13 @@ html, body {
   background-color: rgba(15, 22, 36, 0.96);
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 6px 6px;
-  border: 2.5px solid rgba(148, 163, 184, 0.42);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  border: 2.5px solid rgba(103, 232, 249, 0.55);
+  box-shadow: 0 0 26px rgba(103, 232, 249, 0.4), 0 0 60px rgba(103, 232, 249, 0.18), 0 14px 32px rgba(0, 0, 0, 0.65);
 }
 
 .dmw-hud.lvlup-calm-mode .dmw-col.selectable:hover .slot-reel {
-  border-color: #93c5fd;
-  box-shadow: 0 16px 36px rgba(59, 130, 246, 0.28);
+  border-color: #a5f3fc;
+  box-shadow: 0 0 34px rgba(103, 232, 249, 0.55), 0 0 80px rgba(103, 232, 249, 0.28), 0 16px 36px rgba(0, 0, 0, 0.6);
 }
 
 .dmw-hud.lvlup-calm-mode .dmw-bottom-bar {
@@ -1774,24 +1752,30 @@ html, body {
 
 /* Стартовый экран: логотип и кнопки в 2 раза больше */
 #menuOverlay #logo {
-  width: 1040px;
-  top: 340px;
+  width: 860px;
+  top: 460px;
 }
 
 #menuOverlay .img-btn img {
-  width: 720px;
+  width: 430px;
 }
 
 #menuOverlay #startButton {
-  top: 1240px;
+  top: 1220px;
 }
 
-#menuOverlay .corner-shop-btn {
-  top: 1580px;
-  font-size: 52px;
-  padding: 32px 76px;
-  border-radius: 40px;
+#menuOverlay #shopBtn {
+  position: absolute;
+  top: 1395px;
+  left: 50%;
+  transform: translateX(-50%);
 }
+
+#menuOverlay #shopBtn:active {
+  transform: translateX(-50%) scale(0.94);
+}
+
+
 /* Общая категория (GENERAL): нейтральный серо-белый значок */
 .dmw-kind-badge.attr-gen {
   color: #e2e8f0;
