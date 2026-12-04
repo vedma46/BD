@@ -5151,7 +5151,7 @@ function drawHUD(now) {
     const bw = 720;
     const bh = 38;
     const bx = (GAME_WIDTH - bw) / 2;
-    const by = 340;
+    const by = 1800;
     const bossRatio = Math.max(0, activeBoss.health / activeBoss.maxHealth);
 
     ctx.fillStyle = "#fca5a5";
