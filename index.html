@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=70" />
+  <link rel="stylesheet" href="style.css?v=73" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -170,10 +170,14 @@
           </div>
         </div>
 
-        <!-- Тумблеры музыки и звуков внутри паузы -->
+        <!-- Тумблеры музыки, треков и звуков внутри паузы -->
         <button id="pauseMusicBtn" class="pause-music-btn" onclick="toggleMusic()">
-          <img id="musicToggleImg" src="on.png" alt="Toggle Music">
-          <span id="pauseMusicLabel">MUSIC: ON</span>
+          <img id="musicToggleImg" src="off.png" alt="Toggle Music">
+          <span id="pauseMusicLabel">MUSIC: OFF</span>
+        </button>
+        <button id="pauseTrackBtn" class="pause-music-btn pause-track-btn" onclick="nextTrack()">
+          <span class="track-icon">♫</span>
+          <span id="pauseTrackLabel">TRACK: CLASSIC</span>
         </button>
         <button id="pauseSfxBtn" class="pause-music-btn" onclick="toggleSfx()">
           <img id="sfxToggleImg" src="on.png" alt="Toggle Sfx">
@@ -199,6 +203,12 @@
         <div class="dev-section-label">CURRENCY</div>
         <div class="dev-ship-list">
           <button class="dev-ship-btn dev-coins-btn" onclick="devAddCoins()">+333 COINS</button>
+        </div>
+        <div class="dev-section-label">BOSS EVENT</div>
+        <div class="dev-ship-list">
+          <button class="dev-ship-btn" onclick="devSpawnBoss(1)">BOSS 1: OVERLORD</button>
+          <button class="dev-ship-btn" onclick="devSpawnBoss(2)">BOSS 2: DESTROYER</button>
+          <button class="dev-ship-btn" onclick="devSpawnBoss(3)">BOSS 3: MIRAGE</button>
         </div>
         <div class="dev-section-label">UPGRADES</div>
         <div id="devUpgradeGrid" class="dev-upgrade-grid"></div>
@@ -368,6 +378,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=70"></script>
+  <script src="game.js?v=73"></script>
 </body>
 </html>

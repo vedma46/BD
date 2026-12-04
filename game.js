@@ -1251,6 +1251,13 @@ function shiftGameTimers(pausedFor) {
   if (player.overdriveUntil > pauseStartTime) player.overdriveUntil += pausedFor;
   if (player.shieldUntil > pauseStartTime) player.shieldUntil += pausedFor;
   if (player.critUntil > pauseStartTime) player.critUntil += pausedFor;
+  if (miniSlot && miniSlot.active) {
+    for (let i = 0; i < 3; i++) {
+      if (miniSlot.stopTimes[i] > pauseStartTime) miniSlot.stopTimes[i] += pausedFor;
+    }
+    if (miniSlot.hideAt > pauseStartTime) miniSlot.hideAt += pausedFor;
+    if (miniSlot.killAt > pauseStartTime) miniSlot.killAt += pausedFor;
+  }
   lastSpawnTime += pausedFor;
   for (const k in weaponTimers) weaponTimers[k] += pausedFor;
   for (const e of enemies) {
@@ -1353,6 +1360,37 @@ function devAddCoins() {
   updateMenuUI();
   renderPauseCyberCard();
   playSfx("pickup_star");
+}
+
+function devSpawnBoss(targetIndex) {
+  // targetIndex: 1 = OVERLORD, 2 = DESTROYER, 3 = MIRAGE
+  activeBoss = null;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    if (enemies[i].isBoss || enemies[i].isBossClone) {
+      enemies.splice(i, 1);
+    }
+  }
+  const targetLevels = targetIndex === 1 ? 6 : targetIndex === 2 ? 11 : 16;
+  const targetScores = targetIndex === 1 ? 377 : targetIndex === 2 ? 610 : 987;
+  score = Math.max(score, targetScores);
+  nextBossScore = score;
+  bossCounter = targetIndex - 1;
+
+  while (playerLevel < targetLevels) {
+    playerLevel++;
+    const unmaxed = UPGRADE_CATALOG.filter(u => u.kind !== "boost" && getUpgradeCurrentLevel(u.id) < 6);
+    if (unmaxed.length > 0) {
+      const pick = unmaxed[Math.floor(Math.random() * unmaxed.length)];
+      applyUpgradeItem(pick, 1);
+    }
+  }
+  playerXp = 0;
+  xpToNext = calcXpForNextLevel(playerLevel);
+  player.hp = player.maxHp;
+
+  spawnBoss();
+  closeDevPanel();
+  resumeGame();
 }
 
 function renderDevPanel() {
@@ -3436,6 +3474,7 @@ function spawnEnemyDrops(enemy) {
       size: 15,
       life: 720
     });
+    if (drops.length > 95) drops.splice(0, drops.length - 95);
   }
 
   // Режиссёр: при низком HP чаще и «правильнее» падает помощь (аптечка/щит)
@@ -4337,6 +4376,27 @@ function drawPlayerAndOrbitals(now) {
 
   ctx.fillStyle = hpRatio > 0.5 ? "#22c55e" : hpRatio > 0.25 ? "#f59e0b" : "#ef4444";
   ctx.fillRect(pBarX + 1.5, pBarY + 1.5, (pBarW - 3) * hpRatio, pBarH - 3);
+
+  // Полоска кулдауна шифта прямо под полоской HP (появляется только если шифт прокачан)
+  if ((player.buffs.buff_shift || 0) > 0) {
+    const sBarW = pBarW;
+    const sBarH = 5;
+    const sBarX = pBarX;
+    const sBarY = pBarY + pBarH + 3;
+    const shiftRem = Math.max(0, shiftReadyAt - now);
+    const shiftTotal = Math.max(1, player.shiftCooldownMs || 5000);
+    const shiftFrac = Math.max(0, Math.min(1, 1 - shiftRem / shiftTotal));
+
+    ctx.fillStyle = "rgba(4, 10, 20, 0.9)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.fillRect(sBarX, sBarY, sBarW, sBarH);
+    ctx.strokeRect(sBarX, sBarY, sBarW, sBarH);
+
+    ctx.fillStyle = shiftFrac >= 1 ? "#38bdf8" : "#4ade80";
+    ctx.fillRect(sBarX + 1, sBarY + 1, (sBarW - 2) * shiftFrac, sBarH - 2);
+  }
+
   ctx.restore();
 }
 
@@ -4878,6 +4938,34 @@ function drawHUD(now) {
     ctx.fillStyle = "#fef9c3";
     ctx.fillText(btnLabel, btnX + btnW / 2, btnY + btnH / 2 + 1);
     ctx.restore();
+
+    // На полной шкале (BUMP SPLASH!) — пульсирующий пиксельный указатель-рука 👆
+    if (splashReady) {
+      ctx.save();
+      const handBob = Math.sin((now || 0) * 0.009) * 5;
+      const hx = btnX + btnW / 2;
+      const hy = btnY + btnH + 18 + handBob;
+
+      // Пиксельная рука (белая с тёмной обводкой)
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(hx - 14, hy + 2, 28, 32);
+      ctx.fillRect(hx - 5, hy - 14, 10, 20);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(hx - 11, hy + 5, 22, 26);
+      ctx.fillRect(hx - 3, hy - 12, 6, 20);
+
+      // Бейдж с подсказкой «ЛКМ + ПКМ»
+      ctx.font = "italic 900 22px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 5;
+      ctx.strokeText("ЛКМ + ПКМ", hx, hy + 38);
+      ctx.fillStyle = "#fde047";
+      ctx.fillText("ЛКМ + ПКМ", hx, hy + 38);
+      ctx.restore();
+    }
   } else if (splashRatio >= BUMP_STAGE_RATIO) {
     // Ступень первой звезды (~24%): компактная ломаная кнопка BUMP! (только толчок)
     const hbX = starBarX + 14;
@@ -5002,24 +5090,25 @@ function drawHUD(now) {
     slotX += 86;
   }
 
-  // 4. Таймеры временных баффов с дропов
+  // 4. Таймеры временных баффов с дропов (в паузе время заморожено)
   ctx.textAlign = "left";
   let buffY = 330;
   ctx.font = "italic 800 25px Arial";
-  if (now < player.overdriveUntil) {
-    const sec = ((player.overdriveUntil - now) / 1000).toFixed(1);
+  const hudNow = (isLevelUpPaused || isPaused) ? pauseStartTime : now;
+  if (hudNow < player.overdriveUntil) {
+    const sec = ((player.overdriveUntil - hudNow) / 1000).toFixed(1);
     ctx.fillStyle = "#38bdf8";
     ctx.fillText(`FIRE RATE: ${sec}s`, 28, buffY);
     buffY += 32;
   }
-  if (now < player.shieldUntil) {
-    const sec = ((player.shieldUntil - now) / 1000).toFixed(1);
+  if (hudNow < player.shieldUntil) {
+    const sec = ((player.shieldUntil - hudNow) / 1000).toFixed(1);
     ctx.fillStyle = "#60a5fa";
     ctx.fillText(`SHIELD: ${sec}s`, 28, buffY);
     buffY += 32;
   }
-  if (now < player.critUntil) {
-    const sec = ((player.critUntil - now) / 1000).toFixed(1);
+  if (hudNow < player.critUntil) {
+    const sec = ((player.critUntil - hudNow) / 1000).toFixed(1);
     ctx.fillStyle = "#f87171";
     ctx.fillText(`CRIT: ${sec}s`, 28, buffY);
   }
@@ -5062,7 +5151,7 @@ function drawHUD(now) {
     const bw = 720;
     const bh = 38;
     const bx = (GAME_WIDTH - bw) / 2;
-    const by = 275;
+    const by = 340;
     const bossRatio = Math.max(0, activeBoss.health / activeBoss.maxHealth);
 
     ctx.fillStyle = "#fca5a5";
@@ -5097,7 +5186,7 @@ function drawHUD(now) {
     const boxW = 760;
     const boxH = 74;
     const boxX = (GAME_WIDTH - boxW) / 2;
-    const boxY = 345;
+    const boxY = 410;
     ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
@@ -5258,10 +5347,14 @@ function startGame() {
   if (levelUpOverlay) levelUpOverlay.classList.add("hidden");
   musicToggle.style.display = "flex";
 
-  const playPromise = bgMusic.play();
-  if (playPromise && typeof playPromise.catch === "function") {
-    playPromise.catch(() => {});
+  // Музыка изначально выключена — включается только по желанию игрока в паузе
+  if (musicUserEnabled && bgMusic.paused) {
+    const playPromise = bgMusic.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
   }
+  updateAudioToggleIcons();
 }
 
 function triggerGameOver() {
@@ -5393,22 +5486,53 @@ function goHome() {
   updateMenuUI();
 }
 
+// Музыкальный плеер: список треков + выбор в паузе
+const MUSIC_TRACKS = [
+  { id: "classic", name: "CLASSIC", file: "music.mp3" },
+  { id: "trap", name: "TRAP 01", file: "trap_01.mp3" }
+];
+let currentTrackIndex = 0;
+let musicUserEnabled = false; // Изначально музыка выключена
+
 // Единый источник правды для иконок звука: состояние картинок всегда
 // отражает реальное положение дел (музыка играет/нет, SFX включены/нет)
 function updateAudioToggleIcons() {
-  if (musicToggleImg) musicToggleImg.src = bgMusic.paused ? "off.png" : "on.png";
+  const isPlaying = !bgMusic.paused;
+  if (musicToggleImg) musicToggleImg.src = isPlaying ? "on.png" : "off.png";
   const sfxImg = document.getElementById("sfxToggleImg");
   if (sfxImg) sfxImg.src = sfxMuted ? "off.png" : "on.png";
   const musicLbl = document.getElementById("pauseMusicLabel");
-  if (musicLbl) musicLbl.textContent = bgMusic.paused ? "MUSIC: OFF" : "MUSIC: ON";
+  if (musicLbl) musicLbl.textContent = isPlaying ? "MUSIC: ON" : "MUSIC: OFF";
   const sfxLbl = document.getElementById("pauseSfxLabel");
   if (sfxLbl) sfxLbl.textContent = sfxMuted ? "SFX: OFF" : "SFX: ON";
+  const trackLbl = document.getElementById("pauseTrackLabel");
+  if (trackLbl) trackLbl.textContent = `TRACK: ${MUSIC_TRACKS[currentTrackIndex].name}`;
+}
+
+function switchTrack(index, autoPlay = true) {
+  currentTrackIndex = (index + MUSIC_TRACKS.length) % MUSIC_TRACKS.length;
+  const track = MUSIC_TRACKS[currentTrackIndex];
+  const wasPlaying = !bgMusic.paused || autoPlay;
+  bgMusic.src = track.file;
+  bgMusic.load();
+  if (wasPlaying && musicUserEnabled) {
+    const p = bgMusic.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  }
+  updateAudioToggleIcons();
+}
+
+function nextTrack() {
+  switchTrack(currentTrackIndex + 1, !bgMusic.paused);
 }
 
 function toggleMusic() {
   if (bgMusic.paused) {
-    bgMusic.play();
+    musicUserEnabled = true;
+    const p = bgMusic.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
   } else {
+    musicUserEnabled = false;
     bgMusic.pause();
   }
   updateAudioToggleIcons();
@@ -5568,6 +5692,11 @@ let lastFrameTime = 0;
 let lastRenderAt = 0;   // Кап рендера 60 FPS: на 120 Гц ProMotion пропускаем лишние кадры
 
 function gameLoop(now = performance.now()) {
+  // Если вкладка свёрнута — полностью пропускаем кадр и не грузим процессор/GPU
+  if (document.hidden) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
   if (now - lastRenderAt < 15.4) {
     requestAnimationFrame(gameLoop);
     return;
@@ -5586,7 +5715,9 @@ function gameLoop(now = performance.now()) {
   drawBackground();
 
   if (gameStarted) {
-    updateCombatMiniSlot(now);
+    if (!isLevelUpPaused && !isPaused) {
+      updateCombatMiniSlot(now);
+    }
     if (isLevelUpPaused) {
       updateSlotMachine(now);
     }
@@ -5620,8 +5751,10 @@ function gameLoop(now = performance.now()) {
 // 12. ВВОД (КЛИК = ДВИЖЕНИЕ, ЗАЖАТИЕ = ПОЛЁТ + НИТРО, ДВОЙНОЙ ТАП = ШИФТ)
 // ============================================================================
 let isPointerDown = false;
+let mouseLeftDown = false;
+let mouseRightDown = false;
 let lastTouchTime = 0;
-let pointerDownAt = 0; // момент зажатия пальца/ЛКМ — нитро включается при затяжном удержании
+let pointerDownAt = 0;
 
 function clientToCanvasCoords(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
@@ -5707,16 +5840,40 @@ function handlePointerEnd() {
 }
 
 canvas.addEventListener("mousedown", event => {
-  // Игнорируем синтетический mousedown после touchstart на iPhone/Android
   if (performance.now() - lastTouchTime < 500) return;
-  // Управление на ПК — ПРАВАЯ кнопка мыши (левая свободна для UI)
+  const now = performance.now();
+  if (event.button === 0) mouseLeftDown = true;
+  if (event.button === 2) mouseRightDown = true;
+
+  const pt = clientToCanvasCoords(event.clientX, event.clientY);
+  const isSplashHit = pt.x >= 400 && pt.x <= 980 && pt.y >= 8 && pt.y <= 180;
+  const splashR = getSplashBarRatio();
+
+  if (isSplashHit) {
+    // 3-я ступень (полная шкала BUMP SPLASH!): требует одновременного нажатия ЛКМ + ПКМ
+    if (splashR >= 1) {
+      if ((mouseLeftDown && mouseRightDown) || event.buttons === 3) {
+        triggerFullBumpSplash(now);
+      }
+      return;
+    }
+    // 1-я и 2-я ступени: нажимаются ЛЕВОЙ кнопкой мыши (или правой)
+    if (splashR >= MID_SPLASH_RATIO) {
+      triggerMidSplash(now);
+      return;
+    }
+    if (splashR >= BUMP_STAGE_RATIO) {
+      triggerBumpWave(now);
+      return;
+    }
+  }
+
+  // Управление кораблём в бою — строго на ПРАВУЮ кнопку мыши (ПКМ)
   if (event.button === 2) {
     handlePointerStart(event.clientX, event.clientY);
   }
 });
 
-// Блокируем контекстное меню: на ПК — чтобы ПКМ-управление не открывало меню,
-// на iOS — системный contextmenu на долгом удержании (мешает нитро и двойному тапу)
 canvas.addEventListener("contextmenu", event => event.preventDefault());
 document.addEventListener("contextmenu", event => {
   if (gameStarted) event.preventDefault();
@@ -5729,20 +5886,36 @@ canvas.addEventListener("mousemove", event => {
   }
 });
 
-window.addEventListener("mouseup", () => {
-  handlePointerEnd();
+window.addEventListener("mouseup", event => {
+  if (event.button === 0) mouseLeftDown = false;
+  if (event.button === 2) {
+    mouseRightDown = false;
+    handlePointerEnd();
+  }
 });
 
 window.addEventListener("blur", () => {
+  mouseLeftDown = false;
+  mouseRightDown = false;
   handlePointerEnd();
 });
 
+// На iPhone/Android: touchstart с preventDefault + passive: false полностью глушит лупу
 canvas.addEventListener("touchstart", event => {
   lastTouchTime = performance.now();
+  event.preventDefault();
   if (event.touches.length > 0) {
+    const pt = clientToCanvasCoords(event.touches[0].clientX, event.touches[0].clientY);
+    const isSplashHit = pt.x >= 400 && pt.x <= 980 && pt.y >= 8 && pt.y <= 180;
+    const splashR = getSplashBarRatio();
+    if (isSplashHit) {
+      if (splashR >= 1 && triggerFullBumpSplash(lastTouchTime)) return;
+      if (splashR >= MID_SPLASH_RATIO && triggerMidSplash(lastTouchTime)) return;
+      if (splashR >= BUMP_STAGE_RATIO && triggerBumpWave(lastTouchTime)) return;
+    }
     handlePointerStart(event.touches[0].clientX, event.touches[0].clientY);
   }
-}, { passive: true });
+}, { passive: false });
 
 canvas.addEventListener("touchmove", event => {
   lastTouchTime = performance.now();
@@ -5752,10 +5925,16 @@ canvas.addEventListener("touchmove", event => {
   }
 }, { passive: false });
 
-window.addEventListener("touchend", () => {
+window.addEventListener("touchend", event => {
   lastTouchTime = performance.now();
+  event.preventDefault();
   handlePointerEnd();
-});
+}, { passive: false });
+
+window.addEventListener("selectstart", e => e.preventDefault());
+window.addEventListener("gesturestart", e => e.preventDefault());
+window.addEventListener("gesturechange", e => e.preventDefault());
+window.addEventListener("gestureend", e => e.preventDefault());
 
 document.body.addEventListener("touchmove", event => {
   if (event.target.tagName !== "INPUT" && event.target.tagName !== "TEXTAREA") {
