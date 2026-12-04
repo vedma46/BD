@@ -5925,16 +5925,16 @@ canvas.addEventListener("touchmove", event => {
   }
 }, { passive: false });
 
-window.addEventListener("touchend", event => {
+window.addEventListener("touchend", () => {
   lastTouchTime = performance.now();
-  event.preventDefault();
   handlePointerEnd();
-}, { passive: false });
+});
 
-window.addEventListener("selectstart", e => e.preventDefault());
-window.addEventListener("gesturestart", e => e.preventDefault());
-window.addEventListener("gesturechange", e => e.preventDefault());
-window.addEventListener("gestureend", e => e.preventDefault());
+// Блокируем лупу и выделение только при игре на канвасе
+canvas.addEventListener("selectstart", e => e.preventDefault());
+canvas.addEventListener("gesturestart", e => e.preventDefault());
+canvas.addEventListener("gesturechange", e => e.preventDefault());
+canvas.addEventListener("gestureend", e => e.preventDefault());
 
 document.body.addEventListener("touchmove", event => {
   if (event.target.tagName !== "INPUT" && event.target.tagName !== "TEXTAREA") {
