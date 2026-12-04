@@ -12,6 +12,9 @@ const SPRITES_CONFIG = {
   ship_stinger: null,
   ship_titan: null,
 
+  // Аватарки в HUD
+  avatar_scout: "ava_1.png",
+
   // Враги
   enemy_basic: "enemy.png",
   enemy_fast: null,
@@ -191,6 +194,7 @@ const SHIPS = [
     name: "SCOUT MK-I",
     role: "CLASS: AGILITY",
     spriteKey: "ship_scout",
+    avatarSprite: "avatar_scout",
     startWeapon: "blaster",
     price: 0,
     agi: 93,
@@ -674,8 +678,10 @@ const RUN_STAR_MILESTONES = [
   { score: 377, bonus: 21 },
   { score: 610, bonus: 34 }
 ];
-// Порог полу-сплэша BUMP! = позиция второй звезды на шкале (~62% заряда)
-const HALF_SPLASH_RATIO = RUN_STAR_MILESTONES[1].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
+// Ступени шкалы SPLASH по позициям звёзд: 1-я (~24%) = BUMP-волна (только толчок),
+// 2-я (~62%) = SPLASH-удар по всей карте, полная шкала = BUMP SPLASH! (толчок + урон)
+const BUMP_STAGE_RATIO = RUN_STAR_MILESTONES[0].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
+const MID_SPLASH_RATIO = RUN_STAR_MILESTONES[1].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
 let bgOffsetX = 0;
 let bgOffsetY = 0;
 let bgVelX = 0;
@@ -1551,7 +1557,7 @@ function rollSlotReelsOutcome(trigger, isPaidReroll = false) {
     !(u.id === "buff_shift" && (player.buffs.buff_shift || 0) >= 6)
   );
   // Слоты от убийств (НЕ лвлапные): выпадают только бустеры и общие пассивки
-  const KILL_SLOT_POOL = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro", "buff_shift", "buff_vamp"];
+  const KILL_SLOT_POOL = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro"];
   const rollPool = trigger === "levelup" ? pool : pool.filter(u => KILL_SLOT_POOL.includes(u.id));
   const pickRandom = (excludeIds = []) => {
     const filtered = rollPool.filter(u => !excludeIds.includes(u.id));
@@ -1993,7 +1999,7 @@ let miniSlot = {
   killAt: 0
 };
 
-const MINI_KILL_IDS = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro", "buff_shift", "buff_vamp"];
+const MINI_KILL_IDS = ["boost_heal", "boost_shield", "boost_haste", "boost_crit", "buff_nitro"];
 let miniCyclePoolCache = null;
 function getMiniCyclePool() {
   if (!miniCyclePoolCache) {
@@ -2053,12 +2059,14 @@ function resolveMiniSlotOutcome(now) {
   const isDigitTriple = d0 === d1 && d1 === d2;
   const isDigitPair = !isDigitTriple && (d0 === d1 || d1 === d2 || d0 === d2);
 
-  // Цифры работают как в большом слоте: пара = +XP, тройная = +XP и SPLASH! супер-удар
+  // Цифры: пара = +XP и +заряд сплэш-шкалы; тройная (ULTRA X) = +XP и SPLASH-удар
+  // 2-й звезды по всей карте (форс-вызов, не тратит накопленный заряд шкалы)
   if (isDigitTriple) {
     addPlayerXp(3.5, false);
-    pendingSplashStrike = true;
+    triggerMidSplash(now, true);
   } else if (isDigitPair) {
     addPlayerXp(1.6, false);
+    splashChargeExtra += 12;
   }
 
   // Pity-таймер и подушка эйфории — та же механика режиссёра
@@ -2308,6 +2316,8 @@ function spawnParticles(x, y, color, count = 10) {
       life: 24 + Math.floor(Math.random() * 14)
     });
   }
+  // Жёсткий потолок: при массовых зачистках не плодим тысячи частиц
+  if (particles.length > 220) particles.splice(0, particles.length - 220);
 }
 
 // Вампиризм: копит крошечные доли лечения от урона и выдаёт целые HP,
@@ -2355,11 +2365,13 @@ function getSplashBarRatio() {
   return Math.min(1, Math.max(0, (score - splashBarStartScore + splashChargeExtra) / effSpan));
 }
 
-function triggerTopBarSplash(now = performance.now()) {
-  if (getSplashBarRatio() < 1) return false;
-  splashBarStartScore = score;
-  splashChargeExtra = 0;
-  splashBarSpan = Math.min(188, Math.round(splashBarSpan * 1.35));
+function triggerMidSplash(now = performance.now(), force = false) {
+  const ratio = getSplashBarRatio();
+  if (!force && (ratio < MID_SPLASH_RATIO || ratio >= 1)) return false;
+  if (!force) {
+    splashBarStartScore = score;
+    splashChargeExtra = 0;
+  }
 
   playSfx("splash_bar");
   screenShakeUntil = now + 1150; // Медленная гидро-встряска экрана ~1.15 сек
@@ -2392,11 +2404,65 @@ function triggerTopBarSplash(now = performance.now()) {
   return true;
 }
 
-// BUMP! — полу-сплэш на стадии второй звезды шкалы (>= ~62% заряда):
-// слабее большого — бьёт только в радиусе ~полэкрана вокруг корабля
-function triggerHalfSplash(now = performance.now()) {
+// BUMP SPLASH! — полная шкала (100%): импульсная волна расталкивает врагов
+// и наносит урон, равный HP глазастика (2), всем задетым врагам
+function triggerFullBumpSplash(now = performance.now()) {
+  if (getSplashBarRatio() < 1) return false;
+  splashBarStartScore = score;
+  splashChargeExtra = 0;
+  splashBarSpan = Math.min(188, Math.round(splashBarSpan * 1.35));
+
+  playSfx("splash_bar");
+  playSfx("slot_ultra");
+  screenShakeUntil = now + 1150;
+  screenShakeAmp = 14;
+  graceUntil = Math.max(graceUntil, now + 5500);
+
+  activeBeams.push({
+    kind: "splash",
+    x: player.x,
+    y: player.y,
+    maxR: 780,
+    life: 70,
+    maxLife: 70
+  });
+  addFloatingText(player.x, player.y - 75, "BUMP SPLASH!", "#fde047");
+
+  applyBumpPush(780, 15);
+
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e.type === "comet" || e.kbT === undefined || e.kbT <= 0) continue;
+    e.health -= 2;
+    trackDamageEvent(2);
+    applyLifestealHeal(0.6);
+    spawnParticles(e.x, e.y, "#fde047", 6);
+  }
+  checkAndHandleDeadEnemies();
+  return true;
+}
+
+// Импульсная волна: задаёт врагам затухающую скорость от центра взрыва (kbT в секундах)
+function applyBumpPush(radius, power) {
+  for (const e of enemies) {
+    if (e.type === "comet") continue;
+    const dx = e.x - player.x, dy = e.y - player.y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius + e.size) continue;
+    const falloff = 1 - Math.min(0.65, (d / (radius + e.size)) * 0.5);
+    const bossResist = e.isBoss ? 0.12 : 1; // боссы почти не отлетают
+    const nx = d > 1 ? dx / d : 0, ny = d > 1 ? dy / d : -1;
+    e.kbVx = nx * power * falloff * bossResist;
+    e.kbVy = ny * power * falloff * bossResist;
+    e.kbT = 0.5;
+    spawnParticles(e.x, e.y, "#38bdf8", 3);
+  }
+}
+
+// BUMP! — ступень первой звезды (~24% шкалы): только расталкивает, без урона
+function triggerBumpWave(now = performance.now()) {
   const ratio = getSplashBarRatio();
-  if (ratio < HALF_SPLASH_RATIO || ratio >= 1) return false;
+  if (ratio < BUMP_STAGE_RATIO || ratio >= MID_SPLASH_RATIO) return false;
   splashBarStartScore = score;
   splashChargeExtra = 0;
 
@@ -2408,11 +2474,12 @@ function triggerHalfSplash(now = performance.now()) {
     kind: "splash",
     x: player.x,
     y: player.y,
-    maxR: 560,
+    maxR: 650,
     life: 55,
     maxLife: 55
   });
   addFloatingText(player.x, player.y - 70, "BUMP!", "#38bdf8");
+  applyBumpPush(650, 13);
 
   const R = 560;
   for (const e of enemies) {
@@ -2954,10 +3021,8 @@ function getEnemyDamageScale() {
 
 function spawnSingleEnemy() {
   const pos = getSpawnEdgePoint(35);
-  // Рост сложности по циклам 108, 360 (зодиакальный круг) и Золотому сечению PHI
-  // + множитель за проведённое в бою время после 4-й минуты (эндгейм-прессинг)
-  const difficultyMult = 1 + (score / 110) + Math.pow(score / 340, PHI * 0.95)
-    + Math.max(0, runElapsedMs - 240000) / 240000;
+  // HP врагов фиксировано: сложность растёт темпом и плотностью волн,
+  // скоростью (OVERDRIVE) и уроном, а не раздуванием здоровья
   // После 3-й звезды (610 очков) — режим OVERDRIVE: скорость растёт до 1.65x
   const overdrivePush = score >= 610 ? Math.min(0.35, (score - 610) / 1400) : 0;
   const speedScale = Math.min(1.65, 1 + score / 2160 + overdrivePush);
@@ -2990,7 +3055,7 @@ function spawnSingleEnemy() {
   };
 
   if (type === "fast") {
-    const hp = Math.max(1, Math.round(1.2 * difficultyMult));
+    const hp = 1;
     enemies.push({
       ...base,
       size: 22,
@@ -3003,7 +3068,7 @@ function spawnSingleEnemy() {
       coinAmount: 1
     });
   } else if (type === "tank") {
-    const hp = Math.round(6 * difficultyMult);
+    const hp = 6;
     enemies.push({
       ...base,
       size: 44,
@@ -3016,7 +3081,7 @@ function spawnSingleEnemy() {
       coinAmount: 2
     });
   } else if (type === "shooter") {
-    const hp = Math.round(3 * difficultyMult);
+    const hp = 3;
     enemies.push({
       ...base,
       size: 32,
@@ -3028,11 +3093,11 @@ function spawnSingleEnemy() {
       coinChance: 0.48,
       coinAmount: 1,
       // Редкие, но опасные заряды: пуля раз в ~5-6 сек с большим уроном
-      shootInterval: 5000 + getRandomInt(0, 1000),
+      shootInterval: 9500 + getRandomInt(0, 2000),
       lastShot: performance.now() - 2600
     });
   } else if (type === "kamikaze") {
-    const hp = Math.round(2.2 * difficultyMult);
+    const hp = 2;
     enemies.push({
       ...base,
       size: 28,
@@ -3046,7 +3111,7 @@ function spawnSingleEnemy() {
       enraged: false
     });
   } else {
-    const hp = Math.max(1, Math.round(1.6 * difficultyMult));
+    const hp = 2; // Глазастик: всегда 2 HP
     enemies.push({
       ...base,
       size: 30,
@@ -3170,7 +3235,7 @@ function updateBossBehavior(boss, now) {
         // Не спавним миньонов, если на поле уже достаточно врагов
         const regCount = enemies.filter(e => !e.isBoss && e.type !== "comet").length;
         if (regCount < 4) {
-          const minionHp = Math.max(2, Math.round(2.5 * tierMult));
+          const minionHp = 3;
           for (let i = 0; i < 2; i++) {
             const a = Math.PI * i;
             enemies.push({
@@ -3231,7 +3296,7 @@ function updateBossBehavior(boss, now) {
       } else {
         const regCount = enemies.filter(e => !e.isBoss && e.type !== "comet").length;
         if (regCount < 4) {
-          const kamiHp = Math.max(3, Math.round(3.5 * tierMult));
+          const kamiHp = 3;
           enemies.push({
             x: boss.x,
             y: boss.y + 70,
@@ -3295,7 +3360,7 @@ function updateBossBehavior(boss, now) {
             scoreValue: 3,
             coinChance: 0.85,
             coinAmount: 2,
-            shootInterval: 4000,
+            shootInterval: 7500,
             bulletDmgMult: 1 / 3,
             lastShot: now - 1400,
             moveAngle: Math.atan2(player.y - cy, player.x - cx),
@@ -3761,6 +3826,14 @@ function updateEnemies(now) {
           continue;
         }
       }
+    }
+
+    // Затухающий толчок от BUMP-волны: врага несёт от корабля ~0.5 сек
+    if (enemy.kbT > 0) {
+      const kf = enemy.kbT / 0.5;
+      enemy.x += enemy.kbVx * kf * frameDt;
+      enemy.y += enemy.kbVy * kf * frameDt;
+      enemy.kbT -= frameDt / 60;
     }
 
     let dx = player.x - enemy.x;
@@ -4548,25 +4621,24 @@ function drawBulletsAndBeams(now) {
 }
 
 function drawParticlesAndTexts() {
+  // Без ctx.save/restore на элемент: на сотнях частиц это главный пожиратель кадра
   for (const p of particles) {
-    ctx.save();
     ctx.globalAlpha = Math.max(0, p.life / 35);
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 
+  ctx.textAlign = "center";
   for (const ft of floatingTexts) {
-    ctx.save();
     ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
     ctx.font = "bold " + (ft.size || 30) + "px Arial";
     ctx.fillStyle = ft.color;
-    ctx.textAlign = "center";
     ctx.fillText(ft.text, ft.x, ft.y);
-    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 }
 
 // Маркер цели перемещения в стиле Dota 2: вспышка шевронов + бледный мигающий кружок до прибытия корабля
@@ -4650,8 +4722,17 @@ function drawHUD(now) {
   ctx.beginPath();
   ctx.rect(avX + 5, avY + 5, avS - 10, avS - 10);
   ctx.clip();
-  ctx.translate(avX + avS / 2, avY + avS / 2 - 6);
-  drawShipSprite(ctx, player.shipId, 30);
+  const avaKey = (SHIPS.find(sh => sh.id === player.shipId) || {}).avatarSprite;
+  if (avaKey && hasSprite(avaKey)) {
+    const avaImg = LOADED_IMAGES[avaKey];
+    const inner = avS - 10;
+    const scale = Math.max(inner / avaImg.naturalWidth, inner / avaImg.naturalHeight);
+    const dw = avaImg.naturalWidth * scale, dh = avaImg.naturalHeight * scale;
+    ctx.drawImage(avaImg, avX + 5 + (inner - dw) / 2, avY + 5 + (inner - dh) / 2, dw, dh);
+  } else {
+    ctx.translate(avX + avS / 2, avY + avS / 2 - 6);
+    drawShipSprite(ctx, player.shipId, 30);
+  }
   ctx.restore();
   // Циановый бейдж уровня внизу карточки
   ctx.font = "italic 800 24px Arial";
@@ -4748,8 +4829,8 @@ function drawHUD(now) {
     }
   }
 
-  // Большая длинная кнопка странной ломаной хаотичной формы под заполненной полосой
-  if (splashReady) {
+  // Большая ломаная кнопка под полосой: SPLASH! со 2-й звезды, BUMP SPLASH! на полной
+  if (splashRatio >= MID_SPLASH_RATIO) {
     const btnX = starBarX + 12;
     const btnW = starBarW - 24;
     const btnY = starBarY + barH / 2 + 30;
@@ -4787,17 +4868,18 @@ function drawHUD(now) {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.font = "italic 800 36px Arial";
+    const btnLabel = splashReady ? "BUMP SPLASH!" : "SPLASH!";
+    ctx.font = "italic 800 " + (splashReady ? 30 : 36) + "px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 6;
-    ctx.strokeText("SPLASH!", btnX + btnW / 2, btnY + btnH / 2 + 1);
+    ctx.strokeText(btnLabel, btnX + btnW / 2, btnY + btnH / 2 + 1);
     ctx.fillStyle = "#fef9c3";
-    ctx.fillText("SPLASH!", btnX + btnW / 2, btnY + btnH / 2 + 1);
+    ctx.fillText(btnLabel, btnX + btnW / 2, btnY + btnH / 2 + 1);
     ctx.restore();
-  } else if (splashRatio >= HALF_SPLASH_RATIO) {
-    // Стадия второй звезды: компактная ломаная кнопка полу-сплэша BUMP! (радиус ~полэкрана)
+  } else if (splashRatio >= BUMP_STAGE_RATIO) {
+    // Ступень первой звезды (~24%): компактная ломаная кнопка BUMP! (только толчок)
     const hbX = starBarX + 14;
     const hbW = starBarW - 28;
     const hbY = starBarY + barH / 2 + 14;
@@ -5483,8 +5565,14 @@ function stepGameWorld(now, dtScale) {
 
 const FRAME_MS_60 = 1000 / 60; // Эталонный кадр 60 Гц
 let lastFrameTime = 0;
+let lastRenderAt = 0;   // Кап рендера 60 FPS: на 120 Гц ProMotion пропускаем лишние кадры
 
 function gameLoop(now = performance.now()) {
+  if (now - lastRenderAt < 15.4) {
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+  lastRenderAt = now;
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   ctx.save();
@@ -5586,12 +5674,13 @@ function handlePointerStart(clientX, clientY) {
   const now = performance.now();
   const pt = clientToCanvasCoords(clientX, clientY);
 
-  // 1) Клик по полосе SPLASH: полный заряд — большой удар по всей карте,
-  //    стадия второй звезды (>=~62%) — слабый BUMP! в радиусе ~полэкрана
+  // 1) Клик по полосе SPLASH: 1-я звезда = BUMP (толчок), 2-я = SPLASH (урон по карте),
+  //    полная шкала = BUMP SPLASH! (толчок + урон 2 HP)
   const splashR = getSplashBarRatio();
   if (pt.x >= 400 && pt.x <= 980 && pt.y >= 8 && pt.y <= 160) {
-    if (splashR >= 1 && triggerTopBarSplash(now)) return;
-    if (splashR >= HALF_SPLASH_RATIO && triggerHalfSplash(now)) return;
+    if (splashR >= 1 && triggerFullBumpSplash(now)) return;
+    if (splashR >= MID_SPLASH_RATIO && triggerMidSplash(now)) return;
+    if (splashR >= BUMP_STAGE_RATIO && triggerBumpWave(now)) return;
   }
 
   isPointerDown = true;
@@ -5620,9 +5709,17 @@ function handlePointerEnd() {
 canvas.addEventListener("mousedown", event => {
   // Игнорируем синтетический mousedown после touchstart на iPhone/Android
   if (performance.now() - lastTouchTime < 500) return;
-  if (event.button === 0) {
+  // Управление на ПК — ПРАВАЯ кнопка мыши (левая свободна для UI)
+  if (event.button === 2) {
     handlePointerStart(event.clientX, event.clientY);
   }
+});
+
+// Блокируем контекстное меню: на ПК — чтобы ПКМ-управление не открывало меню,
+// на iOS — системный contextmenu на долгом удержании (мешает нитро и двойному тапу)
+canvas.addEventListener("contextmenu", event => event.preventDefault());
+document.addEventListener("contextmenu", event => {
+  if (gameStarted) event.preventDefault();
 });
 
 canvas.addEventListener("mousemove", event => {
@@ -5725,6 +5822,34 @@ window.addEventListener("load", () => {
 
 window.addEventListener("resize", resizeCanvas);
 window.addEventListener("orientationchange", resizeCanvas);
+
+// iOS Safari: музыка в свёрнутой вкладке держит аудио-сессию и CPU — глушим её
+// и ставим игру на паузу, чтобы корабль не разбился в фоне
+let musicAutoPaused = false;
+function pauseMusicForBackground() {
+  if (bgMusic && !bgMusic.paused) {
+    bgMusic.pause();
+    musicAutoPaused = true;
+    updateAudioToggleIcons();
+  }
+}
+function resumeMusicFromBackground() {
+  if (!musicAutoPaused) return;
+  musicAutoPaused = false;
+  const p = bgMusic.play();
+  if (p && typeof p.catch === "function") p.catch(() => {});
+  updateAudioToggleIcons();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    pauseMusicForBackground();
+    openPause();
+  } else {
+    resumeMusicFromBackground();
+  }
+});
+window.addEventListener("pagehide", pauseMusicForBackground);
+window.addEventListener("pageshow", resumeMusicFromBackground);
 // iOS Safari двигает visualViewport при появлении/скрытии адресной строки
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", resizeCanvas);
