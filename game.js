@@ -5690,6 +5690,7 @@ function stepGameWorld(now, dtScale) {
 const FRAME_MS_60 = 1000 / 60; // Эталонный кадр 60 Гц
 let lastFrameTime = 0;
 let lastRenderAt = 0;   // Кап рендера 60 FPS: на 120 Гц ProMotion пропускаем лишние кадры
+let staticFrameRendered = false; // Замороженный кадр (меню/пауза) уже отрисован — канвас не трогаем
 
 function gameLoop(now = performance.now()) {
   // Если вкладка свёрнута — полностью пропускаем кадр и не грузим процессор/GPU
@@ -5701,6 +5702,19 @@ function gameLoop(now = performance.now()) {
     requestAnimationFrame(gameLoop);
     return;
   }
+  // Мир заморожен (меню / пауза / левелап / гейм-овер):
+  // основной канвас НЕ перерисовываем — прошлый кадр остаётся на месте.
+  // DOM-слоты и превью кораблика (свой канвас 220x220) продолжают тикать.
+  const worldFrozen = !gameStarted || isPaused || isLevelUpPaused || gameOver;
+  if (worldFrozen && staticFrameRendered) {
+    if (isLevelUpPaused) updateSlotMachine(now);
+    if (gameStarted && !isPaused && !isLevelUpPaused) updateCombatMiniSlot(now);
+    renderShipPreview(); // крутится только когда открыт магазин — стоит копейки
+    lastFrameTime = now;
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
   lastRenderAt = now;
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -5744,6 +5758,7 @@ function gameLoop(now = performance.now()) {
   }
   ctx.restore();
 
+  staticFrameRendered = worldFrozen;
   requestAnimationFrame(gameLoop);
 }
 
