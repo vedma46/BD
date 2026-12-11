@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=82" />
+  <link rel="stylesheet" href="style.css?v=84" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -250,9 +250,29 @@
       </div>
     </div>
 
+        <!-- Модалка быстрого обучения (в 1 абзац) -->
+    <div id="helpModal" class="overlay hidden">
+      <div class="help-card">
+        <h2 class="help-title">КАК ИГРАТЬ</h2>
+        <div class="help-body">
+          <p>
+            Удерживай и веди палец/мышь — корабль следует за курсором и <b>стреляет сам</b>. 
+            Зажатие (0.14с) форсирует <b>НИТРО</b>, а быстрый двойной тап даёт <b>ФАЗОВЫЙ ШИФТ</b> сквозь снаряды. 
+            Лопай волны мобов, собирай XP и крути <b>СЛОТЫ УЛУЧШЕНИЙ</b> при повышении уровня — выбирай пушки, собирай 
+            сочные комбо и выбивай мощные SPLASH-удары!
+          </p>
+        </div>
+        <button class="help-close-btn" onclick="closeHelpModal()">ПОНЯТНО</button>
+      </div>
+    </div>
+
     <!-- Слот-автомат улучшений в стиле FF7 Crisis Core DMW -->
     <div id="levelUpOverlay" class="overlay levelup-overlay hidden">
       <div id="slotModal" class="dmw-hud animate-in">
+        <!-- Кнопка быстрого пропуска вращения в углу -->
+        <button id="slotSkipBtn" class="slot-skip-btn" onclick="skipSlotSpin()" title="Skip spin">
+          SKIP ❯❯
+        </button>
         <!-- Верхний неоновый блок статуса (как SP / LIMIT на референсе) -->
         <div class="dmw-top-box">
           <div class="dmw-top-row">
@@ -319,31 +339,17 @@
             </div>
           </div>
 
-          <!-- Мини-рычаг реролла за монеты (только при LVL UP) -->
-          <button id="slotLeverBtn" class="slot-lever-btn" onclick="pullSlotLever()">
-            <div class="lever-knob">
-              <svg class="puffy-star-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <radialGradient id="puffyBlueGrad" cx="38%" cy="32%" r="65%">
-                    <stop offset="0%" stop-color="#bae6fd" />
-                    <stop offset="48%" stop-color="#38bdf8" />
-                    <stop offset="100%" stop-color="#0284c7" />
-                  </radialGradient>
-                </defs>
-                <path d="M50 6 C55 6 62 26 66 29 C70 32 91 32 93 37 C95 42 78 55 77 60 C76 65 83 85 78 88 C73 91 56 79 50 79 C44 79 27 91 22 88 C17 85 24 65 23 60 C22 55 5 42 7 37 C9 32 30 32 34 29 C38 26 45 6 50 6 Z"
-                      fill="url(#puffyBlueGrad)" stroke="#e0f2fe" stroke-width="4.5" stroke-linejoin="round" />
-                <!-- Белый казуальный блик -->
-                <ellipse cx="41" cy="27" rx="9" ry="5" transform="rotate(-28 41 27)" fill="#ffffff" opacity="0.92" />
-                <circle cx="32" cy="36" r="3.2" fill="#ffffff" opacity="0.85" />
-              </svg>
-            </div>
-            <div class="lever-shaft"></div>
-            <div class="lever-base">
-              <span class="lever-label">SPIN</span>
-              <span id="slotSpinCost" class="lever-cost">15</span>
-            </div>
-          </button>
         </div>
+
+        <!-- Сочная кнопка SPIN внизу под слотами -->
+        <button id="slotLeverBtn" class="slot-spin-action-btn" onclick="pullSlotLever()">
+          <span class="spin-btn-star">★</span>
+          <span class="spin-btn-text">REROLL SPIN</span>
+          <span class="spin-btn-cost-wrap">
+            <span class="spin-btn-coin-icon"></span>
+            <span id="slotSpinCost" class="spin-btn-cost">15</span>
+          </span>
+        </button>
 
         <button id="slotContinueBtn" class="slot-continue-btn hidden" onclick="closeSlotModal()">
           RESUME
@@ -378,6 +384,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=82"></script>
+  <script src="game.js?v=84"></script>
 </body>
 </html>

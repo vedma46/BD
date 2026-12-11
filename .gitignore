@@ -1,6 +1,7 @@
 ﻿# Для агента и личные папки — не в репо
 .devin/
 AGENTS.md
+PROJECT_MEMORY.md
 screens/
 .playwright-mcp/
 

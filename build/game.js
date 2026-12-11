@@ -705,7 +705,7 @@ let runElapsedMs = 0;       // Чистое боевое время забега
 let graceUntil = 0;         // Подушка эйфории после ULTRA/SPLASH (Candy Crush sawtooth)
 let splashBarStartScore = 0;// От какого счёта копится текущий заряд верхней перламутровой поло
 let splashChargeExtra = 0;  // Бонусный заряд полосы за массовые убийства (3+ подряд)сы
-let splashBarSpan = 72;     // Сколько очков нужно для полного заряда полосы SPLASH!
+let splashBarSpan = 220;     // Сколько очков нужно для полного заряда полосы SPLASH!
 let screenShakeUntil = 0;   // Таймер медленной встряски экрана от SPLASH!
 let screenShakeAmp = 0;
 // Механика ШИФТА (двойной тап) и НИТРО (тап + второй тап с удержанием)
@@ -735,6 +735,23 @@ const RUN_STAR_MILESTONES = [
 // 2-я (~62%) = SPLASH-удар по всей карте, полная шкала = BUMP SPLASH! (толчок + урон)
 const BUMP_STAGE_RATIO = RUN_STAR_MILESTONES[0].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
 const MID_SPLASH_RATIO = RUN_STAR_MILESTONES[1].score / RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
+
+// Многослойный параллакс: пул из 160 пиксельных звёзд разной глубины
+const DEEP_SPACE_STARS = [];
+for (let i = 0; i < 160; i++) {
+  const layer = i < 90 ? 0 : i < 135 ? 1 : 2; // 0 = самый дальний/тусклый, 1 = средний, 2 = яркий
+  DEEP_SPACE_STARS.push({
+    x: Math.random() * GAME_WIDTH,
+    y: Math.random() * GAME_HEIGHT,
+    size: layer === 0 ? (Math.random() < 0.6 ? 2 : 3) : layer === 1 ? (Math.random() < 0.5 ? 3 : 4) : (Math.random() < 0.5 ? 4 : 6),
+    layer: layer,
+    speedMult: layer === 0 ? 0.12 : layer === 1 ? 0.35 : 0.82,
+    color: layer === 0 ? (Math.random() < 0.5 ? "#1e293b" : "#334155") : layer === 1 ? (Math.random() < 0.5 ? "#475569" : "#64748b") : (Math.random() < 0.33 ? "#38bdf8" : Math.random() < 0.5 ? "#c084fc" : "#fef08a"),
+    flickerSpeed: 0.001 + Math.random() * 0.004,
+    flickerPhase: Math.random() * Math.PI * 2
+  });
+}
+
 let bgOffsetX = 0;
 let bgOffsetY = 0;
 let bgVelX = 0;
@@ -797,7 +814,8 @@ let particles = [];
 let floatingTexts = [];
 
 let activeBoss = null;
-let nextBossScore = 377; // Первый босс теперь появляется гораздо позже (число Фибоначчи)
+let nextBossScore = 750; // Босс 1: ~3-я минута (750 очков)
+let nextBossTimeMs = 180000;
 let bossCounter = 0;
 
 let lastSpawnTime = 0;
@@ -947,6 +965,33 @@ function drawEnemySprite(c, enemy, now) {
   const s = enemy.size;
   // «Глазастые» обычные враги: тёмное тело + большой глаз.
   // У агро-особей (aggroEye) зрачок краснеет — они ускоряются в большом радиусе.
+  if (enemy.type === "swarm") {
+    c.fillStyle = "#a855f7";
+    c.strokeStyle = "#e9d5ff";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, 0, s, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#facc15";
+    c.beginPath();
+    c.arc(s * 0.35, -s * 0.1, s * 0.3, 0, Math.PI * 2);
+    c.fill();
+    return;
+  }
+  if (enemy.type === "goliath") {
+    c.fillStyle = "#831843";
+    c.strokeStyle = "#f43f5e";
+    c.lineWidth = 4;
+    drawRegularPolygon(c, 0, 0, s, 8, Math.PI / 8);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#fda4af";
+    c.beginPath();
+    c.arc(0, 0, s * 0.45, 0, Math.PI * 2);
+    c.fill();
+    return;
+  }
   if (enemy.type === "basic") {
     c.fillStyle = "#14532d";
     c.strokeStyle = enemy.eyeAngry ? "#ef4444" : "#86efac";
@@ -1520,9 +1565,13 @@ let recentKillTimestamps = [];
 let pendingSplashStrike = false;
 
 function calcXpForNextLevel(lvl) {
-  // База 4: первый уровень падает за ~4 убийства (~15 сек) — мгновенный хук
-  // прокачки как в Vampire Survivors; дальше разгоняется через 7 и PHI = 1.618
-  return Math.round(4 + (lvl - 1) * 7 + Math.pow(lvl - 1, PHI) * PHI);
+  // Плавная взвешенная прогрессия RPG:
+  // Lv.1 -> 2: 9 XP (~8-9 убийств)
+  // Lv.2 -> 3: 20 XP
+  // Lv.3 -> 4: 38 XP
+  // Lv.4 -> 5: 64 XP
+  // Lv.5 -> 6: 100 XP
+  return Math.round(8 + (lvl - 1) * 11 + Math.pow(lvl, 2.05) * 3.8);
 }
 
 function getUpgradeCurrentLevel(id) {
@@ -1840,7 +1889,22 @@ function updateSlotLeverUI() {
   }
 }
 
+
+function skipSlotSpin() {
+  if (!isLevelUpPaused || !slotState.spinning) return;
+  const now = performance.now();
+  slotState.stopTimes = [now, now, now];
+  slotState.stopped = [true, true, true];
+  for (let i = 0; i < 3; i++) {
+    slotState.displayItems[i] = slotState.finalItems[i];
+    slotState.displayDigits[i] = slotState.finalDigits[i];
+  }
+  resolveSlotSpinOutcome(now);
+}
+
 function startSlotSpin(isPaidReroll = false) {
+  const skipBtn = document.getElementById("slotSkipBtn");
+  if (skipBtn) skipBtn.style.display = "inline-flex";
   const now = performance.now();
   const rolled = rollSlotReelsOutcome(slotState.trigger, isPaidReroll);
   const isCalmLvlUp = slotState.trigger === "levelup";
@@ -2018,6 +2082,8 @@ function applyUpgradeItem(item, levelsToGain = 1) {
 }
 
 function resolveSlotSpinOutcome(now) {
+  const skipBtn = document.getElementById("slotSkipBtn");
+  if (skipBtn) skipBtn.style.display = "none";
   slotState.spinning = false;
   slotState.resolvedAt = now;
   // «Мимо» закрывается само быстро, пара/ультра — чуть дольше: не рвём темп боя кликом
@@ -2153,7 +2219,7 @@ function triggerCombatMiniSlot() {
   miniSlot.active = true;
   miniSlot.spinning = true;
   miniSlot.slideOut = false;
-  miniSlot.stopTimes = [now + 1300, now + 1900, now + 2500];
+  miniSlot.stopTimes = [now + 900, now + 1400, now + 1900];
   miniSlot.stopped = [false, false, false];
   miniSlot.finalItems = rolled.items;
   miniSlot.finalDigits = rolled.digits;
@@ -2238,7 +2304,7 @@ function resolveMiniSlotOutcome(now) {
   }
   if (reelsRow) reelsRow.classList.add("hidden");
   if (winBox) winBox.classList.remove("hidden");
-  miniSlot.hideAt = now + 1500;
+  miniSlot.hideAt = now + 2600; // Держим результат дольше для сочности!
 }
 
 function updateCombatMiniSlot(now) {
@@ -2652,7 +2718,7 @@ function checkAndHandleDeadEnemies() {
 
       if (wasBoss) {
         activeBoss = null;
-        nextBossScore = score + (bossCounter === 1 ? 233 : 377); // Шаги Фибоначчи: 233 и 377
+        if (bossCounter === 1) { nextBossScore = Math.max(score + 600, 1800); nextBossTimeMs = runElapsedMs + 240000; } else if (bossCounter === 2) { nextBossScore = Math.max(score + 800, 3200); nextBossTimeMs = runElapsedMs + 240000; } else { nextBossScore = score + 1200; nextBossTimeMs = runElapsedMs + 240000; }
         addFloatingText(enemy.x, enemy.y, "BOSS DOWN!", "#fde047");
         // Если это был босс с клонами — все его иллюзии рассыпаются вместе с ним
         for (let k = enemies.length - 1; k >= 0; k--) {
@@ -3123,20 +3189,51 @@ function getSpawnEdgePoint(margin = 30) {
 }
 
 function spawnEnemy() {
-  // В первые 45 секунд забега и во время дуэли с боссом — строго по 1 врагу без толпы;
-  // с 45 до 90 секунд шанс пар и троек плавно разогревается от 0 до нормы
-  if (activeBoss || runElapsedMs < 45000) {
+  if (activeBoss) {
     spawnSingleEnemy();
     return;
   }
-  const warmup = Math.min(1, (runElapsedMs - 45000) / 45000);
-  const roll = Math.random();
-  const tripleChance = Math.min(0.12, playerLevel * 0.02) * warmup;
-  const pairChance = Math.min(0.40, 0.15 + playerLevel * 0.03) * warmup;
-  const count = roll < tripleChance ? 3 : roll < pairChance ? 2 : 1;
-  for (let k = 0; k < count; k++) {
-    spawnSingleEnemy();
+
+  // ФАЗА 1 (0..50 сек): СПОКОЙНЫЙ СТАРТ. Только одиночные или редкие пары базовых мобов
+  if (runElapsedMs < 50000) {
+    const isPair = runElapsedMs > 25000 && Math.random() < 0.35;
+    spawnSingleEnemy("basic");
+    if (isPair) spawnSingleEnemy("basic");
+    return;
   }
+
+  // ФАЗА 2 (50..130 сек): АВАНГАРД. Появление быстрых мобов и небольших пачек
+  if (runElapsedMs < 130000) {
+    const roll = Math.random();
+    const count = roll < 0.25 ? 3 : roll < 0.65 ? 2 : 1;
+    for (let k = 0; k < count; k++) {
+      spawnSingleEnemy(Math.random() < 0.4 ? "fast" : "basic");
+    }
+    return;
+  }
+
+  // ФАЗА 3 (130..220 сек): РОИ И КАМИКАДЗЕ. Нарастание плотности
+  if (runElapsedMs < 220000) {
+    const roll = Math.random();
+    if (roll < 0.22) {
+      const swCount = 3 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < swCount; k++) spawnSingleEnemy("swarm");
+      return;
+    }
+    const count = roll < 0.3 ? 3 : roll < 0.7 ? 2 : 1;
+    for (let k = 0; k < count; k++) spawnSingleEnemy();
+    return;
+  }
+
+  // ФАЗА 4+ (после 220 сек): ПОЛНОЦЕННЫЕ СКРЕЩЕННЫЕ ВОЛНЫ (танки + стрелки + рои)
+  const roll = Math.random();
+  if (roll < 0.20) {
+    const swCount = 4 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < swCount; k++) spawnSingleEnemy("swarm");
+    return;
+  }
+  const count = roll < 0.35 ? 4 : roll < 0.70 ? 3 : 2;
+  for (let k = 0; k < count; k++) spawnSingleEnemy();
 }
 
 // Урон врагов растёт вместе с очками и временем забега (классика жанра:
@@ -3145,7 +3242,7 @@ function getEnemyDamageScale() {
   return 1 + (score / 320) + Math.pow(Math.max(0, runElapsedMs - 120000) / 180000, 1.25);
 }
 
-function spawnSingleEnemy() {
+function spawnSingleEnemy(forceType = null) {
   const pos = getSpawnEdgePoint(35);
   // HP врагов фиксировано: сложность растёт темпом и плотностью волн,
   // скоростью (OVERDRIVE) и уроном, а не раздуванием здоровья
@@ -3154,17 +3251,22 @@ function spawnSingleEnemy() {
   const speedScale = Math.min(1.65, 1 + score / 2160 + overdrivePush);
   const dmgScale = getEnemyDamageScale();
 
-  // Пороги вступления новых типов врагов по числам Фибоначчи: 34 -> 89 -> 144 -> 233
   const roll = Math.random();
-  let type = "basic";
-  if (score >= 233 && roll < 0.14) {
-    type = "kamikaze";
-  } else if (score >= 144 && roll < 0.30) {
-    type = "shooter";
-  } else if (score >= 89 && roll < 0.40) { // Больших красных танков — в 2 раза меньше
-    type = "tank";
-  } else if (score >= 34 && roll < 0.74) {
-    type = "fast";
+  let type = forceType || "basic";
+  if (!forceType) {
+    if (score >= 500 && roll < 0.08) {
+      type = "goliath"; // Массивный мини-элитник
+    } else if (score >= 233 && roll < 0.18) {
+      type = "kamikaze";
+    } else if (score >= 144 && roll < 0.32) {
+      type = "shooter";
+    } else if (score >= 89 && roll < 0.45) {
+      type = "tank";
+    } else if (score >= 30 && roll < 0.65) {
+      type = "fast";
+    } else if (roll < 0.85 && runElapsedMs > 20000) {
+      type = Math.random() < 0.4 ? "swarm" : "basic";
+    }
   }
 
   const initialAngle = Math.atan2(player.y - pos.y, player.x - pos.x);
@@ -3180,12 +3282,38 @@ function spawnSingleEnemy() {
     turnRate: type === "fast" ? 0.075 : type === "tank" ? 0.035 : 0.052
   };
 
-  if (type === "fast") {
+  if (type === "swarm") {
+    const hp = 1;
+    enemies.push({
+      ...base,
+      size: 18,
+      speed: (0.75 + Math.random() * 0.25) * speedScale * ENEMY_SPEED_MULT,
+      health: hp,
+      maxHealth: hp,
+      damage: Math.round(8 * dmgScale),
+      scoreValue: 1,
+      coinChance: 0.15,
+      coinAmount: 1
+    });
+  } else if (type === "goliath") {
+    const hp = 14;
+    enemies.push({
+      ...base,
+      size: 52,
+      speed: (0.30 + Math.random() * 0.08) * speedScale * ENEMY_SPEED_MULT,
+      health: hp,
+      maxHealth: hp,
+      damage: Math.round(34 * dmgScale),
+      scoreValue: 5,
+      coinChance: 0.95,
+      coinAmount: 3
+    });
+  } else if (type === "fast") {
     const hp = 1;
     enemies.push({
       ...base,
       size: 22,
-      speed: (0.95 + Math.random() * 0.22) * speedScale * ENEMY_SPEED_MULT,
+      speed: (0.85 + Math.random() * 0.18) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: Math.round(12 * dmgScale),
@@ -3194,14 +3322,14 @@ function spawnSingleEnemy() {
       coinAmount: 1
     });
   } else if (type === "tank") {
-    const hp = 6;
+    const hp = 5;
     enemies.push({
       ...base,
-      size: 44,
-      speed: (0.36 + Math.random() * 0.1) * speedScale * ENEMY_SPEED_MULT,
+      size: 42,
+      speed: (0.35 + Math.random() * 0.08) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
-      damage: Math.round(26 * dmgScale),
+      damage: Math.round(24 * dmgScale),
       scoreValue: 3,
       coinChance: 0.78,
       coinAmount: 2
@@ -3211,16 +3339,15 @@ function spawnSingleEnemy() {
     enemies.push({
       ...base,
       size: 32,
-      speed: (0.5 + Math.random() * 0.12) * speedScale * ENEMY_SPEED_MULT,
+      speed: (0.48 + Math.random() * 0.1) * speedScale * ENEMY_SPEED_MULT,
       health: hp,
       maxHealth: hp,
       damage: Math.round(15 * dmgScale),
       scoreValue: 2,
       coinChance: 0.48,
       coinAmount: 1,
-      // Редкие, но опасные заряды: пуля раз в ~5-6 сек с большим уроном
-      shootInterval: 9500 + getRandomInt(0, 2000),
-      lastShot: performance.now() - 2600
+      shootInterval: 8000 + getRandomInt(0, 2000),
+      lastShot: performance.now() - 2000
     });
   } else if (type === "kamikaze") {
     const hp = 2;
@@ -3237,7 +3364,7 @@ function spawnSingleEnemy() {
       enraged: false
     });
   } else {
-    const hp = 2; // Глазастик: всегда 2 HP
+    const hp = 1; // Глазастик: теперь 1 HP (лопается сочно с первого выстрела!)
     enemies.push({
       ...base,
       size: 30,
@@ -3925,7 +4052,7 @@ function spawnPrizeComet(now) {
 }
 
 function updateEnemies(now) {
-  if (!activeBoss && score >= nextBossScore) {
+  if (!activeBoss && (score >= nextBossScore || runElapsedMs >= (typeof nextBossTimeMs !== "undefined" ? nextBossTimeMs : 180000))) {
     spawnBoss();
   }
 
@@ -4146,19 +4273,45 @@ function updateEffects() {
 // ============================================================================
 // 10. ОТРИСОВКА МИРА, СПЕЦ-АТАК И БОЕВОГО HUD
 // ============================================================================
-function drawBackground() {
+function drawBackground(now = performance.now()) {
+  // Базовый глубокий космос
+  ctx.fillStyle = "#030712";
+  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  // Слой 0: Самый глубокий слой — тусклые пиксельные звёздочки (дальний горизонт)
+  for (let i = 0; i < 90; i++) {
+    const st = DEEP_SPACE_STARS[i];
+    const sx = (((st.x + bgOffsetX * st.speedMult) % GAME_WIDTH) + GAME_WIDTH) % GAME_WIDTH;
+    const sy = (((st.y + bgOffsetY * st.speedMult) % GAME_HEIGHT) + GAME_HEIGHT) % GAME_HEIGHT;
+    ctx.fillStyle = st.color;
+    ctx.fillRect(Math.floor(sx), Math.floor(sy), st.size, st.size);
+  }
+
+  // Слой 1: Спрайт фоновой туманности (средний параллакс)
   if (hasSprite("background")) {
-    // Параллакс: фон смещается против движения корабля, тайлится по краям
-    const ox = ((bgOffsetX % GAME_WIDTH) + GAME_WIDTH) % GAME_WIDTH;
-    const oy = ((bgOffsetY % GAME_HEIGHT) + GAME_HEIGHT) % GAME_HEIGHT;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    const ox = (((bgOffsetX * 0.38) % GAME_WIDTH) + GAME_WIDTH) % GAME_WIDTH;
+    const oy = (((bgOffsetY * 0.38) % GAME_HEIGHT) + GAME_HEIGHT) % GAME_HEIGHT;
     for (const dx of [ox - GAME_WIDTH, ox]) {
       for (const dy of [oy - GAME_HEIGHT, oy]) {
         ctx.drawImage(LOADED_IMAGES.background, dx, dy, GAME_WIDTH, GAME_HEIGHT);
       }
     }
-  } else {
-    ctx.fillStyle = "#111827";
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    ctx.restore();
+  }
+
+  // Слой 2: Средние и ближние мерцающие звёзды (высокая динамика и глубина)
+  for (let i = 90; i < DEEP_SPACE_STARS.length; i++) {
+    const st = DEEP_SPACE_STARS[i];
+    const sx = (((st.x + bgOffsetX * st.speedMult) % GAME_WIDTH) + GAME_WIDTH) % GAME_WIDTH;
+    const sy = (((st.y + bgOffsetY * st.speedMult) % GAME_HEIGHT) + GAME_HEIGHT) % GAME_HEIGHT;
+    const alpha = 0.65 + 0.35 * Math.sin(now * st.flickerSpeed + st.flickerPhase);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = st.color;
+    ctx.fillRect(Math.floor(sx), Math.floor(sy), st.size, st.size);
+    ctx.restore();
   }
 }
 
@@ -4856,6 +5009,27 @@ function drawMoveClickMarkers(now) {
 function drawHUD(now) {
   ctx.save();
 
+  // Затемняющий градиент сверху: защищает читаемость HUD и отделяет интерфейс
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 218);
+  topGrad.addColorStop(0, "rgba(2, 6, 15, 0.96)");
+  topGrad.addColorStop(0.75, "rgba(2, 6, 15, 0.82)");
+  topGrad.addColorStop(1, "rgba(2, 6, 15, 0.0)");
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, GAME_WIDTH, 218);
+
+  // Пунктирная кислотно-зелёная разделительная линия под полоской уровня
+  ctx.save();
+  ctx.strokeStyle = "#bef264"; // Кислотно-зелёный, ближе к жёлтому
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([14, 10]);
+  ctx.shadowColor = "#bef264";
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(16, 216);
+  ctx.lineTo(GAME_WIDTH - 16, 216);
+  ctx.stroke();
+  ctx.restore();
+
   // 1. Карточка аватара корабля с бейджем LVL + инфо-блок (скошенные шрифты)
   const rr = (x, y, w, h, r) => {
     ctx.beginPath();
@@ -5129,7 +5303,7 @@ function drawHUD(now) {
   // 3. Значки собранных навыков: оружие + пассивки (переносятся на 2-ю и 3-ю строку)
   const skillEntries = [...Object.entries(player.weapons), ...Object.entries(player.buffs)];
   let slotX = 34;
-  let slotY = 218;
+  let slotY = 228;
   for (const [wId, wLvl] of skillEntries) {
     const meta = UPGRADE_CATALOG.find(u => u.id === wId);
     if (!meta || meta.kind === "boost") continue;
@@ -5386,7 +5560,7 @@ function resetBattleState() {
   graceUntil = 0;
   splashBarStartScore = 0;
   splashChargeExtra = 0;
-  splashBarSpan = 72;
+  splashBarSpan = 220;
   screenShakeUntil = 0;
   screenShakeAmp = 0;
   shiftReadyAt = 0;
@@ -5426,7 +5600,7 @@ function resetBattleState() {
   floatingTexts = [];
 
   activeBoss = null;
-  nextBossScore = 377;
+  nextBossScore = 750; nextBossTimeMs = 180000;
   bossCounter = 0;
   lastSpawnTime = performance.now();
 }
@@ -5709,7 +5883,7 @@ function stepGameWorld(now, dtScale) {
   player.vx = nextX - player.x;
   player.vy = nextY - player.y;
   player.x = nextX;
-  player.y = nextY;
+  player.y = Math.max(260, nextY);
 
   // Параллакс фона: скорость сдвига сглаживается, чтобы фон дрейфовал плавно
   const smoothK = 1 - Math.pow(0.94, dtScale);
@@ -5723,8 +5897,9 @@ function stepGameWorld(now, dtScale) {
   // Плавное начало первые 1.5 минуты (0..90 сек): начинаем с редких одиночных врагов (~2.6 сек),
   // постепенно разгоняясь к обычной формуле по уровню героя.
   const warmup = Math.min(1, runElapsedMs / 90000);
-  const levelInterval = Math.max(700, 2600 - playerLevel * 110);
-  const baseInterval = 2600 * (1 - warmup) + levelInterval * warmup;
+  const levelInterval = Math.max(380, 950 - playerLevel * 60);
+  const startDelay = Math.max(0, 1 - runElapsedMs / 50000);
+  const baseInterval = (1650 * startDelay) + (950 * (1 - warmup) + levelInterval * warmup) * (1 - startDelay);
   // Во время дуэли с боссом спавн мелких врагов сильно приглушён (×3.2 медленнее);
   // а за ~40 очков до выхода босса спавн заранее затихает (×2.8) — поле подчищается само,
   // мобы не исчезают искусственно
@@ -5759,7 +5934,7 @@ function stepGameWorld(now, dtScale) {
   }
 
   const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
-  const maxRegularAllowed = activeBoss ? 4 : 95; // Во время босса на поле максимум 4 обычных врага
+  const maxRegularAllowed = activeBoss ? 5 : 120; // Во время босса на поле максимум 4 обычных врага
   if (waveSpawnLeft === 0 && regularEnemyCount < maxRegularAllowed && now - lastSpawnTime >= effectiveSpawnInterval) {
     lastSpawnTime = now;
     spawnEnemy();
@@ -5824,7 +5999,7 @@ function gameLoop(now = performance.now()) {
     const sy = Math.cos(now * 0.013) * screenShakeAmp * fade;
     ctx.translate(sx, sy);
   }
-  drawBackground();
+  drawBackground(now);
 
   if (gameStarted) {
     if (!isLevelUpPaused && !isPaused) {
@@ -6145,4 +6320,13 @@ window.addEventListener("pageshow", resumeMusicFromBackground);
 // iOS Safari двигает visualViewport при появлении/скрытии адресной строки
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", resizeCanvas);
+}
+
+function openHelpModal() {
+  const el = document.getElementById("helpModal");
+  if (el) el.classList.remove("hidden");
+}
+function closeHelpModal() {
+  const el = document.getElementById("helpModal");
+  if (el) el.classList.add("hidden");
 }
