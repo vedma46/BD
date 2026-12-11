@@ -1,37 +1,38 @@
-// ============================================================================
+﻿// ============================================================================
 // 1. РЕЕСТР АССЕТОВ (легко заменить любую геометрическую фигуру на свой PNG)
 // Просто укажите путь к файлу вместо null, например: ship_stinger: "stinger.png"
 // ============================================================================
 const SPRITES_CONFIG = {
-  background: "background.png",
-  bullet: "bullet.png",
-  enemy_bullet: null,
+  background: "assets/background.png",
+  bullet: "assets/bullet.png",
+  enemy_bullet: "assets/bullet_enemy.png",
 
-  // Корабли игрока
-  ship_scout: "player.png",
-  ship_stinger: null,
-  ship_titan: null,
+  // Корабли игрока (PNG должен смотреть носом ВВЕРХ)
+  ship_scout: "assets/ships/ship_scout.png",
+  ship_stinger: "assets/ships/ship_stinger.png",
+  ship_titan: "assets/ships/ship_titan.png",
 
   // Аватарки в HUD
-  avatar_scout: "ava_1.png",
+  avatar_scout: "assets/ui/avatar_scout.png",
 
   // Враги
-  enemy_basic: "enemy.png",
-  enemy_fast: null,
-  enemy_tank: null,
-  enemy_shooter: null,
-  enemy_kamikaze: null,
+  enemy_basic: "assets/enemies/enemy_basic.png",
+  enemy_fast: "assets/enemies/enemy_fast.png",
+  enemy_tank: "assets/enemies/enemy_tank.png",
+  enemy_shooter: "assets/enemies/enemy_shooter.png",
+  enemy_kamikaze: "assets/enemies/enemy_kamikaze.png",
+  enemy_comet: "assets/enemies/enemy_comet.png",
 
   // Боссы
-  boss_overlord: null,
-  boss_destroyer: null,
-  boss_mirage: null,
+  boss_overlord: "assets/bosses/boss_overlord.png",
+  boss_destroyer: "assets/bosses/boss_destroyer.png",
+  boss_mirage: "assets/bosses/boss_mirage.png",
 
-  // Дропы и монеты
-  coin: null,
-  drop_heal: null,
-  drop_overdrive: null,
-  drop_shield: null
+  // Дропы и монеты (прозрачные PNG класть в assets/drops/)
+  coin: "assets/drops/coin.png",
+  drop_heal: "assets/drops/drop_heal.png",
+  drop_overdrive: "assets/drops/drop_overdrive.png",
+  drop_shield: "assets/drops/drop_shield.png"
 };
 
 const LOADED_IMAGES = {};
@@ -539,6 +540,57 @@ const UPGRADE_CATALOG = [
   }
 ];
 
+// PNG-иконки улучшений из assets/ui/icons/ (замена файла = замена иконки в игре)
+const ATTR_ICON_FILES = { agi: "attr_agi", str: "attr_str", int: "attr_int", gen: "attr_gen" };
+function upgradeIconFile(id) {
+  const map = {
+    buff_str: "attr_str", buff_agi: "attr_agi", buff_int: "attr_int",
+    buff_vamp: "passive_vamp", buff_nitro: "passive_nitro", buff_shift: "passive_shift",
+    boost_crit: "passive_crit",
+    boost_heal: "boost_heal", boost_shield: "boost_shield", boost_haste: "boost_haste"
+  };
+  return map[id] || ("weapon_" + id);
+}
+const ICON_IMAGES = {};
+function registerIconFile(file) {
+  if (!file || ICON_IMAGES[file]) return;
+  const img = new Image();
+  img.src = "assets/ui/icons/" + file + ".png";
+  ICON_IMAGES[file] = img;
+}
+for (const u of UPGRADE_CATALOG) registerIconFile(upgradeIconFile(u.id));
+for (const f of Object.values(ATTR_ICON_FILES)) registerIconFile(f);
+function hasIconFile(file) {
+  const img = file && ICON_IMAGES[file];
+  return Boolean(img && img.complete && img.naturalWidth > 0);
+}
+// Ставит DOM-элементу PNG-иконку фоном; файла нет -> старый текстовый глиф
+function setElIcon(el, file, glyph, color, boxSize) {
+  if (!el) return;
+  if (hasIconFile(file)) {
+    el.textContent = "";
+    el.style.backgroundImage = "url('assets/ui/icons/" + file + ".png')";
+    el.style.backgroundSize = "contain";
+    el.style.backgroundRepeat = "no-repeat";
+    el.style.backgroundPosition = "center";
+    el.style.backgroundColor = "transparent";
+    el.style.border = "none";
+    el.style.boxShadow = "none";
+    el.style.imageRendering = "pixelated";
+    if (boxSize) { el.style.width = boxSize + "px"; el.style.height = boxSize + "px"; el.style.display = "inline-block"; }
+  } else {
+    el.style.backgroundImage = "";
+    el.style.backgroundColor = "";
+    el.style.border = "";
+    el.style.boxShadow = "";
+    el.style.width = "";
+    el.style.height = "";
+    el.style.display = "";
+    el.textContent = glyph;
+    if (color) el.style.color = color;
+  }
+}
+
 // ============================================================================
 // 3. МЕТА-ПРОГРЕССИЯ И СОХРАНЕНИЯ (localStorage)
 // ============================================================================
@@ -661,6 +713,7 @@ let shiftReadyAt = 0;
 let shiftDashVx = 0;
 let shiftDashVy = 0;
 let shiftDashTimer = 0;
+let shipThrust = 0;        // Плавная альфа огней турбин: 0 в покое -> 1 при движении
 let nitroFuel = 750;        // Текущий запас нитро в мс (база 0.75 сек)
 let nitroActive = false;
 let lastTapAt = 0;
@@ -796,14 +849,28 @@ function drawImageWithSolidOutline(c, img, key, size, outlineColor, thickness = 
   c.drawImage(img, -size, -size, size * 2, size * 2);
 }
 
-function drawShipSprite(c, shipId, size) {
-  // Чёткая белая обводка строго по контуру без свечения у всех трёх кораблей
+// Нижняя доля PNG корабля = огни турбин: скрыта в покое, проявляется при тяге
+const SHIP_FLAME_ZONE = { scout: 0.27, titan: 0.23, stinger: 0.20 };
+
+function drawShipSprite(c, shipId, size, thrust = 1) {
+  size *= 1.25; // Визуальный масштаб корабля (+25%), хитбокс player.size не меняется
   c.save();
   c.shadowBlur = 0;
 
   const spriteKey = `ship_${shipId}`;
   if (hasSprite(spriteKey)) {
-    drawImageWithSolidOutline(c, LOADED_IMAGES[spriteKey], spriteKey, size, "#ffffff", 3);
+    // PNG кораблей рисуются носом вверх -> доворачиваем на +90° по курсу полёта
+    c.rotate(Math.PI / 2);
+    c.imageSmoothingEnabled = false;
+    const img = LOADED_IMAGES[spriteKey];
+    const flameH = Math.round(img.height * (SHIP_FLAME_ZONE[shipId] || 0.22));
+    const bodyH = img.height - flameH;
+    const sc = (size * 2) / img.height;
+    c.drawImage(img, 0, 0, img.width, bodyH, -size, -size, img.width * sc, bodyH * sc);
+    if (thrust > 0.01) {
+      c.globalAlpha = Math.min(1, thrust);
+      c.drawImage(img, 0, bodyH, img.width, flameH, -size, -size + bodyH * sc, img.width * sc, flameH * sc);
+    }
     c.restore();
     return;
   }
@@ -856,11 +923,22 @@ function drawShipSprite(c, shipId, size) {
 function drawEnemySprite(c, enemy, now) {
   const key = enemy.isBoss ? `boss_${enemy.bossType}` : `enemy_${enemy.type}`;
   if (hasSprite(key)) {
+    if (enemy.isBossClone) {
+      c.globalAlpha = 0.52 + 0.22 * Math.sin((now || 0) * 0.012);
+    }
+    c.imageSmoothingEnabled = false;
     drawImageWithSolidOutline(c, LOADED_IMAGES[key], key, enemy.size, "#ff2a4b", 2.5);
+    c.globalAlpha = 1;
     if (enemy.type === "basic" && enemy.eyeAngry) {
       c.fillStyle = "rgba(239, 68, 68, 0.42)";
       c.beginPath();
       c.arc(0, 0, enemy.size * 0.72, 0, Math.PI * 2);
+      c.fill();
+    }
+    if (enemy.enraged) {
+      c.fillStyle = "rgba(220, 38, 38, 0.38)";
+      c.beginPath();
+      c.arc(0, 0, enemy.size * 0.78, 0, Math.PI * 2);
       c.fill();
     }
     return;
@@ -1218,7 +1296,17 @@ function renderPauseCyberCard() {
         chip.className = "cyber-skill-chip";
         chip.style.borderColor = item.color;
         const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
-        chip.innerHTML = `<span class="chip-kind" style="color:${attrInfo.color}">${attrInfo.icon}</span><span style="color:${item.color}">${item.icon}</span><span class="chip-lvl">Lv.${lvl}</span>`;
+        const chipKindEl = document.createElement("span");
+        chipKindEl.className = "chip-kind";
+        chipKindEl.style.color = attrInfo.color;
+        setElIcon(chipKindEl, ATTR_ICON_FILES[item.attr], attrInfo.icon, null, 16);
+        const chipIconEl = document.createElement("span");
+        chipIconEl.style.color = item.color;
+        setElIcon(chipIconEl, upgradeIconFile(item.id), item.icon, item.color, 20);
+        const chipLvlEl = document.createElement("span");
+        chipLvlEl.className = "chip-lvl";
+        chipLvlEl.textContent = "Lv." + lvl;
+        chip.append(chipKindEl, chipIconEl, chipLvlEl);
         chip.addEventListener("mouseenter", () => showPauseSkillTooltip(item, lvl));
         chip.addEventListener("mouseleave", () => hidePauseSkillTooltip());
         chip.addEventListener("touchstart", e => {
@@ -1710,7 +1798,7 @@ function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "")
 
   reelEl.className = `slot-reel ${extraClass}`.trim();
   if (iconEl) {
-    iconEl.textContent = item.icon;
+    setElIcon(iconEl, upgradeIconFile(item.id), item.icon, item.color);
     iconEl.style.color = item.isLocked ? "#64748b" : item.color;
   }
   if (nameEl) {
@@ -1729,7 +1817,7 @@ function updateSlotReelDOM(index, item, digit, extraClass = "", badgeClass = "")
   if (kindEl) {
     const attrInfo = ATTR_META[item.attr] || ATTR_META.agi;
     kindEl.className = `dmw-kind-badge ${attrInfo.cssClass}`;
-    kindEl.textContent = attrInfo.icon;
+    setElIcon(kindEl, ATTR_ICON_FILES[item.attr], attrInfo.icon);
     kindEl.title = attrInfo.label;
   }
 }
@@ -2053,7 +2141,7 @@ function updateMiniReelDOM(i, item, digit) {
   const nEl = document.getElementById("miniName" + i);
   if (!col || !item) return;
   if (dEl) dEl.textContent = digit;
-  if (iEl) { iEl.textContent = item.icon; iEl.style.color = item.color; }
+  setElIcon(iEl, upgradeIconFile(item.id), item.icon, item.color, 44);
   if (nEl) nEl.textContent = item.name;
   col.style.setProperty("--mc", item.color || "#38e0ff");
 }
@@ -2137,7 +2225,7 @@ function resolveMiniSlotOutcome(now) {
   if (itemWin) {
     const lvls = miniSlot.outcome === "ultra" ? 2 : 1;
     applyUpgradeItem(item, lvls);
-    if (winIcon) { winIcon.textContent = item.icon; winIcon.style.color = item.color; }
+    setElIcon(winIcon, upgradeIconFile(item.id), item.icon, item.color, 64);
     if (winName) winName.textContent = item.name;
     if (winSub) {
       winSub.textContent = miniSlot.outcome === "ultra" ? "ULTRA X2!" : (item.kind === "boost" ? item.newDesc : "+1 уровень");
@@ -4356,8 +4444,10 @@ function drawPlayerAndOrbitals(now) {
     ctx.stroke();
   }
 
+  const thrustGoal = Math.hypot(player.targetX - player.x, player.targetY - player.y) > 5 ? 1 : 0;
+  shipThrust += (thrustGoal - shipThrust) * Math.min(1, 0.14 * frameDt);
   ctx.rotate(player.angle);
-  drawShipSprite(ctx, player.shipId, player.size);
+  drawShipSprite(ctx, player.shipId, player.size, shipThrust);
   ctx.restore();
 
   // Полоска HP персонажа прямо снизу под кораблём игрока
@@ -5056,37 +5146,45 @@ function drawHUD(now) {
     const shiftFrac = isShift ? 1 - Math.min(1, shiftRem / Math.max(1, player.shiftCooldownMs || 5000)) : 1;
 
     ctx.save();
-    if (isShift && shiftRem > 0) ctx.globalAlpha = 0.42;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-    ctx.strokeStyle = meta.color;
-    ctx.lineWidth = 2.5;
-    rr(slotX, slotY, 78, 78, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = meta.color;
-    ctx.font = "italic 800 36px Arial";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    const im = ctx.measureText(meta.icon);
-    const abl = im.actualBoundingBoxLeft || 0, abr = im.actualBoundingBoxRight || im.width;
-    const aba = im.actualBoundingBoxAscent || 28, abd = im.actualBoundingBoxDescent || 8;
-    ctx.fillText(meta.icon, slotX + 39 - (abl + abr) / 2, slotY + 30 + (aba - abd) / 2);
+    const icFile = upgradeIconFile(wId);
+    const onCd = isShift && shiftRem > 0;
+    if (hasIconFile(icFile)) {
+      ctx.imageSmoothingEnabled = false;
+      if (onCd) { ctx.filter = "grayscale(1)"; ctx.globalAlpha = 0.5; }
+      ctx.drawImage(ICON_IMAGES[icFile], slotX + 7, slotY + 2, 64, 64);
+      ctx.filter = "none";
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = meta.color;
+      ctx.font = "italic 800 44px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (onCd) ctx.globalAlpha = 0.42;
+      ctx.fillText(meta.icon, slotX + 39, slotY + 34);
+      ctx.globalAlpha = 1;
+    }
+    if (onCd) {
+      const cdTxt = (shiftRem / 1000).toFixed(1);
+      ctx.font = "italic 800 24px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(2, 6, 14, 0.92)";
+      ctx.strokeText(cdTxt, slotX + 39, slotY + 34);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(cdTxt, slotX + 39, slotY + 34);
+    }
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "italic 800 16px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Lv.${wLvl}`, slotX + 39, slotY + 66);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(2, 6, 14, 0.9)";
+    ctx.strokeText(`Lv.${wLvl}`, slotX + 39, slotY + 72);
+    ctx.fillText(`Lv.${wLvl}`, slotX + 39, slotY + 72);
     ctx.restore();
 
-    // Маленькая зелёная полоска перезарядки под иконкой шифта
-    if (isShift) {
-      ctx.fillStyle = "rgba(2, 6, 14, 0.95)";
-      ctx.fillRect(slotX + 6, slotY + 81, 66, 5);
-      ctx.fillStyle = "#4ade80";
-      ctx.fillRect(slotX + 6, slotY + 81, 66 * shiftFrac, 5);
-    }
     slotX += 86;
   }
 
@@ -5498,9 +5596,9 @@ let musicUserEnabled = false; // Изначально музыка выключ�
 // отражает реальное положение дел (музыка играет/нет, SFX включены/нет)
 function updateAudioToggleIcons() {
   const isPlaying = !bgMusic.paused;
-  if (musicToggleImg) musicToggleImg.src = isPlaying ? "on.png" : "off.png";
+  if (musicToggleImg) musicToggleImg.src = isPlaying ? "assets/ui/on.png" : "assets/ui/off.png";
   const sfxImg = document.getElementById("sfxToggleImg");
-  if (sfxImg) sfxImg.src = sfxMuted ? "off.png" : "on.png";
+  if (sfxImg) sfxImg.src = sfxMuted ? "assets/ui/off.png" : "assets/ui/on.png";
   const musicLbl = document.getElementById("pauseMusicLabel");
   if (musicLbl) musicLbl.textContent = isPlaying ? "MUSIC: ON" : "MUSIC: OFF";
   const sfxLbl = document.getElementById("pauseSfxLabel");

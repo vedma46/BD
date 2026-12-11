@@ -1,0 +1,11 @@
+﻿# Для агента и личные папки — не в репо
+.devin/
+AGENTS.md
+screens/
+.playwright-mcp/
+
+# Системный мусор и темп-файлы
+Thumbs.db
+Desktop.ini
+_*.js
+_*.txt
