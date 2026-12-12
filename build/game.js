@@ -5537,7 +5537,6 @@ function drawHUD(now) {
   ctx.font = "italic 800 16px Arial";
   ctx.fillStyle = nitroActive ? "#a3e635" : "#67e8f9";
   ctx.fillText("NITRO", nBarX + nBarW / 2, nBarY - 14);
-  ctx.restore();
 
   // 6. Крупный HP-бар Босса
   if (activeBoss) {
@@ -6283,8 +6282,8 @@ canvas.addEventListener("mousedown", event => {
     }
   }
 
-  // Управление кораблём в бою — строго на ПРАВУЮ кнопку мыши (ПКМ)
-  if (event.button === 2) {
+  // Управление кораблём в бою: поддерживается как ЛКМ, так и ПКМ
+  if (event.button === 0 || event.button === 2) {
     handlePointerStart(event.clientX, event.clientY);
   }
 });
@@ -6303,8 +6302,8 @@ canvas.addEventListener("mousemove", event => {
 
 window.addEventListener("mouseup", event => {
   if (event.button === 0) mouseLeftDown = false;
-  if (event.button === 2) {
-    mouseRightDown = false;
+  if (event.button === 2) mouseRightDown = false;
+  if (!mouseLeftDown && !mouseRightDown) {
     handlePointerEnd();
   }
 });
