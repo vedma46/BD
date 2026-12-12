@@ -3470,7 +3470,7 @@ function spawnBoss(forceType = null) {
   const dmgScale = getEnemyDamageScale();
   // Мобы на поле при выходе босса не пропадают — спавн затихает заранее (см. preBoss в stepGameWorld)
 
-  if (bossSlot === 0) {
+  if (bossType === "overlord") {
     const maxHp = Math.round(390 * tierMult); // Боссы: в 2 раза больше HP
     activeBoss = {
       x: pos.x,
@@ -3490,7 +3490,7 @@ function spawnBoss(forceType = null) {
       actionCooldown: 3400,
       actionIndex: 0
     };
-  } else if (bossSlot === 1) {
+  } else if (bossType === "destroyer") {
     const maxHp = Math.round(680 * tierMult);
     activeBoss = {
       x: pos.x,
