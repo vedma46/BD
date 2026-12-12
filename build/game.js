@@ -650,12 +650,46 @@ const bgMusic = document.getElementById("bgMusic");
 const musicToggle = document.getElementById("musicToggle");
 const musicToggleImg = document.getElementById("musicToggleImg");
 
+// Музыкальный плеер: список треков + выбор в паузе
+const MUSIC_TRACKS = [
+  { id: "classic", name: "CLASSIC", file: "music.mp3" },
+  { id: "trap", name: "TRAP 01", file: "trap_01.mp3" }
+];
+let currentTrackIndex = 0;
+let musicUserEnabled = false;
+
 const GAME_WIDTH = 1080;
 const GAME_HEIGHT = 1920;
 
 let gameStarted = false;
 let gameOver = false;
 let isLevelUpPaused = false;
+
+let pixelArtMode = false;
+function devTogglePixelArt() {
+  pixelArtMode = !pixelArtMode;
+  applyPixelArtResolution();
+  renderDevPanel();
+}
+
+function applyPixelArtResolution() {
+  const c = document.getElementById("gameCanvas");
+  if (!c) return;
+  if (pixelArtMode) {
+    c.width = 270;
+    c.height = 480;
+    c.style.width = "1080px";
+    c.style.height = "1920px";
+    c.style.imageRendering = "pixelated";
+  } else {
+    c.width = 1080;
+    c.height = 1920;
+    c.style.width = "1080px";
+    c.style.height = "1920px";
+    c.style.imageRendering = "auto";
+  }
+}
+
 let isPaused = false;
 let pauseStartTime = 0;
 let pendingLevelUps = 0;
@@ -663,6 +697,7 @@ let currentChoices = [];
 
 // Состояние 3-барабанного слот-автомата улучшений (DMW)
 let sessionSlotSpins = 0;
+let sessionRevives = 0;
 let slotState = {
   trigger: "levelup", // "levelup" или "kill"
   spinning: false,
@@ -702,6 +737,9 @@ let nextRunBoostUntil = 0;
 let lastRunNearMiss = false;
 let reviveNearMiss = false;
 let runElapsedMs = 0;       // Чистое боевое время забега (для плавного старта первые 90 сек и Path Proximity)
+let recentKillTimestamps = [];
+let recentDamageEvents = [];
+let pendingSplashStrike = false;
 let graceUntil = 0;         // Подушка эйфории после ULTRA/SPLASH (Candy Crush sawtooth)
 let splashBarStartScore = 0;// От какого счёта копится текущий заряд верхней перламутровой поло
 let splashChargeExtra = 0;  // Бонусный заряд полосы за массовые убийства (3+ подряд)сы
@@ -814,6 +852,50 @@ let particles = [];
 let floatingTexts = [];
 
 let activeBoss = null;
+
+// Скриптовое расписание волн забега (Brotato / Vampire Survivors дизайн)
+const STAGE_WAVES = [
+  { id: 1, name: "WAVE 1: PATROL", endSec: 60, types: ["basic"], interval: 1450, maxCount: 14, swarmChance: 0 },
+  { id: 2, name: "WAVE 2: INTERCEPTORS", endSec: 120, types: ["basic", "fast"], interval: 1100, maxCount: 24, swarmChance: 0.12 },
+  { id: 3, name: "WAVE 3: SWARM OUTBREAK", endSec: 180, types: ["basic", "fast", "swarm"], interval: 850, maxCount: 40, swarmChance: 0.35 },
+  { id: 4, name: "WAVE 4: VOLATILE FRONT", endSec: 240, types: ["basic", "kamikaze", "swarm"], interval: 780, maxCount: 48, swarmChance: 0.25 },
+  { id: "boss_1", name: "BOSS 1: OVERLORD", endSec: 360, isBoss: true, bossType: "overlord" },
+  { id: 5, name: "WAVE 5: HEAVY CANNONS", endSec: 435, types: ["basic", "shooter", "tank"], interval: 850, maxCount: 52, swarmChance: 0.15 },
+  { id: 6, name: "WAVE 6: ASSAULT MATRIX", endSec: 510, types: ["tank", "kamikaze", "swarm", "fast"], interval: 700, maxCount: 65, swarmChance: 0.35 },
+  { id: "boss_2", name: "BOSS 2: DESTROYER", endSec: 630, isBoss: true, bossType: "destroyer" },
+  { id: 7, name: "WAVE 7: GOLIATH RUN", endSec: 720, types: ["goliath", "shooter", "tank", "swarm"], interval: 650, maxCount: 80, swarmChance: 0.38 },
+  { id: 8, name: "WAVE 8: APOCALYPSE", endSec: 810, types: ["goliath", "kamikaze", "fast", "shooter", "swarm"], interval: 500, maxCount: 110, swarmChance: 0.45 },
+  { id: "boss_3", name: "FINAL BOSS: MIRAGE", endSec: 1050, isBoss: true, bossType: "mirage" }
+];
+
+let currentWaveIndex = 0;
+let lastAnnouncedWaveIndex = -1;
+
+function getCurrentWaveInfo(elapsedMs) {
+  const sec = Math.floor(elapsedMs / 1000);
+  for (let i = 0; i < STAGE_WAVES.length; i++) {
+    const w = STAGE_WAVES[i];
+    if (sec < w.endSec || i === STAGE_WAVES.length - 1) {
+      const remSec = Math.max(0, w.endSec - sec);
+      const isNextBoss = !w.isBoss && STAGE_WAVES[i + 1] && STAGE_WAVES[i + 1].isBoss;
+      return {
+        wave: w,
+        index: i,
+        remSec: remSec,
+        isNextBoss: isNextBoss,
+        bossIncoming: isNextBoss && remSec <= 10
+      };
+    }
+  }
+  return {
+    wave: STAGE_WAVES[STAGE_WAVES.length - 1],
+    index: STAGE_WAVES.length - 1,
+    remSec: 0,
+    isNextBoss: false,
+    bossIncoming: false
+  };
+}
+
 let nextBossScore = 750; // Босс 1: ~3-я минута (750 очков)
 let nextBossTimeMs = 180000;
 let bossCounter = 0;
@@ -1231,6 +1313,7 @@ function updateMenuUI() {
 
 function renderShipPreview() {
   if (!previewCtx || gameStarted || shopOverlay.classList.contains("hidden")) return;
+  previewCtx.imageSmoothingEnabled = false;
   previewCtx.clearRect(0, 0, 220, 220);
   const ship = SHIPS[previewShipIndex];
   previewAngle += 0.015;
@@ -1527,6 +1610,12 @@ function devSpawnBoss(targetIndex) {
 }
 
 function renderDevPanel() {
+  const pBtn = document.getElementById("devPixelArtBtn");
+  if (pBtn) {
+    pBtn.textContent = pixelArtMode ? "PIXEL ART (270x480): ON" : "PIXEL ART (270x480): OFF";
+    pBtn.style.borderColor = pixelArtMode ? "#4ade80" : "#64748b";
+    pBtn.style.color = pixelArtMode ? "#4ade80" : "#cbd5e1";
+  }
   const shipList = document.getElementById("devShipList");
   if (shipList) {
     shipList.innerHTML = "";
@@ -1561,8 +1650,6 @@ function renderDevPanel() {
 // ============================================================================
 // 7. СИСТЕМА УРОВНЕЙ И 3-БАРАБАННЫЙ СЛОТ-АВТОМАТ (DMW / ULTRA X / SPLASH!)
 // ============================================================================
-let recentKillTimestamps = [];
-let pendingSplashStrike = false;
 
 function calcXpForNextLevel(lvl) {
   // Плавная взвешенная прогрессия RPG:
@@ -1643,7 +1730,6 @@ function getDirectorMods(now) {
 }
 
 // Окно всплеска урона: массовые каскады (сплэш/молнии/нова) повышают шанс мини-слота
-let recentDamageEvents = [];
 function trackDamageEvent(amt) {
   recentDamageEvents.push({ t: performance.now(), amt });
   if (recentDamageEvents.length > 320) recentDamageEvents.splice(0, recentDamageEvents.length - 320);
@@ -3189,51 +3275,36 @@ function getSpawnEdgePoint(margin = 30) {
 }
 
 function spawnEnemy() {
-  if (activeBoss) {
-    spawnSingleEnemy();
+  const waveInfo = getCurrentWaveInfo(runElapsedMs);
+  const curWave = waveInfo.wave;
+
+  // Во время дуэли с боссом или за 10 сек до босса спавн приглушен
+  if (activeBoss || waveInfo.bossIncoming) {
+    if (activeBoss && Math.random() < 0.4) spawnSingleEnemy("basic");
     return;
   }
 
-  // ФАЗА 1 (0..50 сек): СПОКОЙНЫЙ СТАРТ. Только одиночные или редкие пары базовых мобов
-  if (runElapsedMs < 50000) {
-    const isPair = runElapsedMs > 25000 && Math.random() < 0.35;
-    spawnSingleEnemy("basic");
-    if (isPair) spawnSingleEnemy("basic");
+  // Проверяем появление босса по расписанию
+  if (!activeBoss && curWave.isBoss) {
+    spawnBoss(curWave.bossType);
     return;
   }
 
-  // ФАЗА 2 (50..130 сек): АВАНГАРД. Появление быстрых мобов и небольших пачек
-  if (runElapsedMs < 130000) {
-    const roll = Math.random();
-    const count = roll < 0.25 ? 3 : roll < 0.65 ? 2 : 1;
-    for (let k = 0; k < count; k++) {
-      spawnSingleEnemy(Math.random() < 0.4 ? "fast" : "basic");
-    }
+  // Роевой выброс по вероятности текущей волны
+  if (curWave.swarmChance > 0 && Math.random() < curWave.swarmChance) {
+    const count = 3 + Math.floor(Math.random() * 4);
+    for (let k = 0; k < count; k++) spawnSingleEnemy("swarm");
     return;
   }
 
-  // ФАЗА 3 (130..220 сек): РОИ И КАМИКАДЗЕ. Нарастание плотности
-  if (runElapsedMs < 220000) {
-    const roll = Math.random();
-    if (roll < 0.22) {
-      const swCount = 3 + Math.floor(Math.random() * 3);
-      for (let k = 0; k < swCount; k++) spawnSingleEnemy("swarm");
-      return;
-    }
-    const count = roll < 0.3 ? 3 : roll < 0.7 ? 2 : 1;
-    for (let k = 0; k < count; k++) spawnSingleEnemy();
-    return;
-  }
-
-  // ФАЗА 4+ (после 220 сек): ПОЛНОЦЕННЫЕ СКРЕЩЕННЫЕ ВОЛНЫ (танки + стрелки + рои)
+  // Спавн обычных групп по типам волны
+  const types = curWave.types || ["basic"];
   const roll = Math.random();
-  if (roll < 0.20) {
-    const swCount = 4 + Math.floor(Math.random() * 3);
-    for (let k = 0; k < swCount; k++) spawnSingleEnemy("swarm");
-    return;
+  const groupCount = curWave.id === 1 ? (roll < 0.25 ? 2 : 1) : (roll < 0.3 ? 3 : roll < 0.75 ? 2 : 1);
+  for (let k = 0; k < groupCount; k++) {
+    const pickedType = types[Math.floor(Math.random() * types.length)];
+    spawnSingleEnemy(pickedType);
   }
-  const count = roll < 0.35 ? 4 : roll < 0.70 ? 3 : 2;
-  for (let k = 0; k < count; k++) spawnSingleEnemy();
 }
 
 // Урон врагов растёт вместе с очками и временем забега (классика жанра:
@@ -3382,9 +3453,10 @@ function spawnSingleEnemy(forceType = null) {
   }
 }
 
-function spawnBoss() {
+function spawnBoss(forceType = null) {
   bossCounter++;
-  const bossSlot = (bossCounter - 1) % 3; // Ротация 3 боссов: OVERLORD -> DESTROYER -> MIRAGE (клонирующийся)
+  const bossTypes = ["overlord", "destroyer", "mirage"];
+  const bossType = forceType || bossTypes[(bossCounter - 1) % 3];
   const tierMult = Math.pow(PHI, Math.floor((bossCounter - 1) / 3));
   const pos = { x: GAME_WIDTH / 2, y: -90 };
   const dmgScale = getEnemyDamageScale();
@@ -5092,10 +5164,57 @@ function drawHUD(now) {
     ctx.textAlign = "left";
   }
 
+  // 1.4. Цифровой таймер забега и статус волны (каноны Brotato / Vampire Survivors)
+  const waveInfo = getCurrentWaveInfo(runElapsedMs);
+  const totalSec = Math.floor(runElapsedMs / 1000);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  const timeStr = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+
+  // Оповещение о смене волны
+  if (waveInfo.index !== lastAnnouncedWaveIndex && !waveInfo.wave.isBoss) {
+    lastAnnouncedWaveIndex = waveInfo.index;
+    upgradeBanner = { text: waveInfo.wave.name, timer: 140 };
+  }
+
+  const timerCenterX = 680;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Чистый обратный отсчет без рамок и плашек
+  const remM = Math.floor(waveInfo.remSec / 60);
+  const remS = waveInfo.remSec % 60;
+  const countdownStr = String(remM).padStart(2, "0") + ":" + String(remS).padStart(2, "0");
+
+  ctx.font = "italic 900 42px Arial";
+  ctx.shadowColor = waveInfo.bossIncoming ? "#f43f5e" : "#38bdf8";
+  ctx.shadowBlur = waveInfo.bossIncoming ? 16 : 8;
+
+  if (waveInfo.bossIncoming) {
+    const pulse = 0.7 + 0.3 * Math.sin(now * 0.018);
+    ctx.fillStyle = "rgba(244, 63, 94, " + pulse + ")";
+    ctx.fillText("⚠ " + countdownStr, timerCenterX, 42);
+  } else if (activeBoss) {
+    ctx.fillStyle = "#facc15";
+    ctx.fillText("BOSS", timerCenterX, 42);
+  } else {
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText(countdownStr, timerCenterX, 42);
+  }
+
+  // Лаконичная подпись снизу
+  ctx.font = "italic 800 20px Arial";
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = waveInfo.bossIncoming ? "#f87171" : "rgba(148, 163, 184, 0.85)";
+  const subText = waveInfo.bossIncoming ? "BOSS INCOMING" : (activeBoss ? "DUEL" : waveInfo.wave.name.replace(/WAVE \d+:\s*/, ""));
+  ctx.fillText(subText, timerCenterX, 78);
+  ctx.restore();
+
   // 1.5. Верхняя правая перламутровая полоса заряда SPLASH! + 3 звезды забега (144 / 377 / 610)
-  const starBarX = 440;
-  const starBarW = 490;
-  const starBarY = 46;
+  const starBarX = 460;
+  const starBarW = 440;
+  const starBarY = 112;
   const maxStarScore = RUN_STAR_MILESTONES[RUN_STAR_MILESTONES.length - 1].score;
   const splashRatio = getSplashBarRatio();
   const splashReady = splashRatio >= 1;
@@ -5508,8 +5627,6 @@ function applySelectedShipStats() {
   player.buffs = {};
 }
 
-let sessionRevives = 0;
-
 function getReviveCost() {
   // Мастер-число 33 -> 108 -> 255...
   const base = 33 + sessionRevives * 39 + sessionRevives * sessionRevives * 36;
@@ -5518,6 +5635,8 @@ function getReviveCost() {
 }
 
 function resetBattleState() {
+  currentWaveIndex = 0;
+  lastAnnouncedWaveIndex = -1;
   applySelectedShipStats();
   player.x = GAME_WIDTH / 2;
   player.y = GAME_HEIGHT / 2;
@@ -5746,7 +5865,17 @@ function goHome() {
   gameOver = false;
   isLevelUpPaused = false;
   isPaused = false;
+  staticFrameRendered = false;
+  resetBattleState(); // Полностью очищаем старых врагов, пули и босса!
   musicToggle.style.display = "none";
+  const ms = document.getElementById("combatMiniSlot");
+  if (ms) ms.className = "mini-slot-hidden";
+  const mr = document.getElementById("miniReelsRow");
+  if (mr) mr.classList.remove("hidden");
+  const mw = document.getElementById("miniSlotWin");
+  if (mw) mw.classList.add("hidden");
+  miniSlot.active = false;
+  miniSlot.spinning = false;
   gameOverOverlay.classList.add("hidden");
   pauseOverlay.classList.add("hidden");
   shopOverlay.classList.add("hidden");
@@ -5757,14 +5886,6 @@ function goHome() {
   if (idx >= 0) previewShipIndex = idx;
   updateMenuUI();
 }
-
-// Музыкальный плеер: список треков + выбор в паузе
-const MUSIC_TRACKS = [
-  { id: "classic", name: "CLASSIC", file: "music.mp3" },
-  { id: "trap", name: "TRAP 01", file: "trap_01.mp3" }
-];
-let currentTrackIndex = 0;
-let musicUserEnabled = false; // Изначально музыка выключена
 
 // Единый источник правды для иконок звука: состояние картинок всегда
 // отражает реальное положение дел (музыка играет/нет, SFX включены/нет)
@@ -5978,7 +6099,7 @@ function gameLoop(now = performance.now()) {
   // Мир заморожен (меню / пауза / левелап / гейм-овер):
   // основной канвас НЕ перерисовываем — прошлый кадр остаётся на месте.
   // DOM-слоты и превью кораблика (свой канвас 220x220) продолжают тикать.
-  const worldFrozen = !gameStarted || isPaused || isLevelUpPaused || gameOver;
+  const worldFrozen = (isPaused || isLevelUpPaused || gameOver) && gameStarted;
   if (worldFrozen && staticFrameRendered) {
     if (isLevelUpPaused) updateSlotMachine(now);
     if (gameStarted && !isPaused && !isLevelUpPaused) updateCombatMiniSlot(now);
@@ -5989,6 +6110,17 @@ function gameLoop(now = performance.now()) {
   }
 
   lastRenderAt = now;
+  if (pixelArtMode) {
+    ctx.setTransform(270 / 1080, 0, 0, 480 / 1920, 0, 0);
+  } else {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // Бритвенная резкость пикселей (Nearest Neighbor): полное отключение сглаживания
+  ctx.imageSmoothingEnabled = false;
+  if (ctx.webkitImageSmoothingEnabled !== undefined) ctx.webkitImageSmoothingEnabled = false;
+  if (ctx.mozImageSmoothingEnabled !== undefined) ctx.mozImageSmoothingEnabled = false;
+  if (ctx.msImageSmoothingEnabled !== undefined) ctx.msImageSmoothingEnabled = false;
+
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
   ctx.save();

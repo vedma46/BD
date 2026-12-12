@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Badass_Robotic</title>
-  <link rel="stylesheet" href="style.css?v=84" />
+  <link rel="stylesheet" href="style.css?v=88" />
 </head>
 <body>
   <!-- Фоновая музыка -->
@@ -43,6 +43,7 @@
           <span class="coin-dot"></span>
           <span id="menuCoins">0</span>
         </div>
+        <button id="helpBtn" class="menu-help-btn" onclick="openHelpModal()" aria-label="Tutorial">?</button>
       </div>
 
       <img id="logo" src="assets/ui/logo.png" alt="Logo">
@@ -209,6 +210,10 @@
           <button class="dev-ship-btn" onclick="devSpawnBoss(1)">BOSS 1: OVERLORD</button>
           <button class="dev-ship-btn" onclick="devSpawnBoss(2)">BOSS 2: DESTROYER</button>
           <button class="dev-ship-btn" onclick="devSpawnBoss(3)">BOSS 3: MIRAGE</button>
+        </div>
+        <div class="dev-section-label">GRAPHICS / RESOLUTION</div>
+        <div class="dev-ship-list">
+          <button id="devPixelArtBtn" class="dev-ship-btn" onclick="devTogglePixelArt()">PIXEL ART (270x480): OFF</button>
         </div>
         <div class="dev-section-label">UPGRADES</div>
         <div id="devUpgradeGrid" class="dev-upgrade-grid"></div>
@@ -384,6 +389,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=84"></script>
+  <script src="game.js?v=88"></script>
 </body>
 </html>
