@@ -6089,20 +6089,12 @@ let lastRenderAt = 0;   // Кап рендера 60 FPS: на 120 Гц ProMotion
 let staticFrameRendered = false; // Замороженный кадр (меню/пауза) уже отрисован — канвас не трогаем
 
 function gameLoop(now = performance.now()) {
-  try {
-    _safeGameLoop(now);
-  } catch (err) {
-    console.error("GAME_LOOP_RECOVERED:", err);
-  }
   requestAnimationFrame(gameLoop);
-}
 
-function _safeGameLoop(now) {
+  // Если вкладка свёрнута — полностью пропускаем кадр и не грузим процессор/GPU
   if (document.hidden) return;
-  if (now - lastRenderAt < 15.4) {
-    requestAnimationFrame(gameLoop);
-    return;
-  }
+  if (now - lastRenderAt < 15.4) return;
+
   // Мир заморожен (меню / пауза / левелап / гейм-овер):
   // основной канвас НЕ перерисовываем — прошлый кадр остаётся на месте.
   // DOM-слоты и превью кораблика (свой канвас 220x220) продолжают тикать.
@@ -6110,9 +6102,8 @@ function _safeGameLoop(now) {
   if (worldFrozen && staticFrameRendered) {
     if (isLevelUpPaused) updateSlotMachine(now);
     if (gameStarted && !isPaused && !isLevelUpPaused) updateCombatMiniSlot(now);
-    renderShipPreview(); // крутится только когда открыт магазин — стоит копейки
+    renderShipPreview();
     lastFrameTime = now;
-    requestAnimationFrame(gameLoop);
     return;
   }
 
@@ -6148,8 +6139,6 @@ function _safeGameLoop(now) {
       updateSlotMachine(now);
     }
     if (!gameOver && !isLevelUpPaused && !isPaused) {
-      // Плавный delta-time: каждый кадр двигает мир пропорционально своей длительности.
-      // 120 Гц (iPhone ProMotion) — 120 кадров по 0.5 шага; 60 Гц (ПК) — 60 кадров по 1.0.
       const dtMs = Math.min(50, Math.max(0.1, now - (lastFrameTime || now)));
       lastFrameTime = now;
       stepGameWorld(now, dtMs / FRAME_MS_60);
