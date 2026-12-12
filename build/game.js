@@ -872,14 +872,14 @@ let currentWaveIndex = 0;
 let lastAnnouncedWaveIndex = -1;
 
 function getCurrentWaveInfo(elapsedMs) {
-  const sec = Math.floor(elapsedMs / 1000);
+  const sec = Math.max(0, Math.floor((elapsedMs || 0) / 1000));
   for (let i = 0; i < STAGE_WAVES.length; i++) {
     const w = STAGE_WAVES[i];
     if (sec < w.endSec || i === STAGE_WAVES.length - 1) {
       const remSec = Math.max(0, w.endSec - sec);
-      const isNextBoss = !w.isBoss && STAGE_WAVES[i + 1] && STAGE_WAVES[i + 1].isBoss;
+      const isNextBoss = Boolean(!w.isBoss && STAGE_WAVES[i + 1] && STAGE_WAVES[i + 1].isBoss);
       return {
-        wave: w,
+        wave: w || STAGE_WAVES[0],
         index: i,
         remSec: remSec,
         isNextBoss: isNextBoss,
@@ -888,7 +888,7 @@ function getCurrentWaveInfo(elapsedMs) {
     }
   }
   return {
-    wave: STAGE_WAVES[STAGE_WAVES.length - 1],
+    wave: STAGE_WAVES[STAGE_WAVES.length - 1] || { id: 1, name: "PATROL", endSec: 60, types: ["basic"] },
     index: STAGE_WAVES.length - 1,
     remSec: 0,
     isNextBoss: false,
@@ -5182,33 +5182,35 @@ function drawHUD(now) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Чистый обратный отсчет без рамок и плашек
-  const remM = Math.floor(waveInfo.remSec / 60);
-  const remS = waveInfo.remSec % 60;
+  // Чистый обратный отсчет (РОВНО В 2 РАЗА МЕНЬШЕ)
+  const remSecVal = (waveInfo && typeof waveInfo.remSec === "number") ? waveInfo.remSec : 0;
+  const remM = Math.floor(remSecVal / 60);
+  const remS = remSecVal % 60;
   const countdownStr = String(remM).padStart(2, "0") + ":" + String(remS).padStart(2, "0");
 
-  ctx.font = "italic 900 42px Arial";
-  ctx.shadowColor = waveInfo.bossIncoming ? "#f43f5e" : "#38bdf8";
-  ctx.shadowBlur = waveInfo.bossIncoming ? 16 : 8;
+  ctx.font = "italic 900 22px Arial"; // В 2 раза меньше (было 42px)
+  ctx.shadowColor = (waveInfo && waveInfo.bossIncoming) ? "#f43f5e" : "#38bdf8";
+  ctx.shadowBlur = (waveInfo && waveInfo.bossIncoming) ? 10 : 5;
 
-  if (waveInfo.bossIncoming) {
+  if (waveInfo && waveInfo.bossIncoming) {
     const pulse = 0.7 + 0.3 * Math.sin(now * 0.018);
     ctx.fillStyle = "rgba(244, 63, 94, " + pulse + ")";
-    ctx.fillText("⚠ " + countdownStr, timerCenterX, 42);
+    ctx.fillText("⚠ " + countdownStr, timerCenterX, 34);
   } else if (activeBoss) {
     ctx.fillStyle = "#facc15";
-    ctx.fillText("BOSS", timerCenterX, 42);
+    ctx.fillText("BOSS", timerCenterX, 34);
   } else {
     ctx.fillStyle = "#f8fafc";
-    ctx.fillText(countdownStr, timerCenterX, 42);
+    ctx.fillText(countdownStr, timerCenterX, 34);
   }
 
-  // Лаконичная подпись снизу
-  ctx.font = "italic 800 20px Arial";
+  // Лаконичная мини-подпись снизу (в 2 раза меньше: 11px)
+  ctx.font = "italic 800 11px Arial";
   ctx.shadowBlur = 0;
-  ctx.fillStyle = waveInfo.bossIncoming ? "#f87171" : "rgba(148, 163, 184, 0.85)";
-  const subText = waveInfo.bossIncoming ? "BOSS INCOMING" : (activeBoss ? "DUEL" : waveInfo.wave.name.replace(/WAVE \d+:\s*/, ""));
-  ctx.fillText(subText, timerCenterX, 78);
+  ctx.fillStyle = (waveInfo && waveInfo.bossIncoming) ? "#f87171" : "rgba(148, 163, 184, 0.8)";
+  const rawWaveName = (waveInfo && waveInfo.wave && waveInfo.wave.name) ? waveInfo.wave.name : "PATROL";
+  const subText = (waveInfo && waveInfo.bossIncoming) ? "BOSS INCOMING" : (activeBoss ? "DUEL" : rawWaveName.replace(/WAVE \d+:\s*/, ""));
+  ctx.fillText(subText, timerCenterX, 54);
   ctx.restore();
 
   // 1.5. Верхняя правая перламутровая полоса заряда SPLASH! + 3 звезды забега (144 / 377 / 610)
@@ -6087,11 +6089,16 @@ let lastRenderAt = 0;   // Кап рендера 60 FPS: на 120 Гц ProMotion
 let staticFrameRendered = false; // Замороженный кадр (меню/пауза) уже отрисован — канвас не трогаем
 
 function gameLoop(now = performance.now()) {
-  // Если вкладка свёрнута — полностью пропускаем кадр и не грузим процессор/GPU
-  if (document.hidden) {
-    requestAnimationFrame(gameLoop);
-    return;
+  try {
+    _safeGameLoop(now);
+  } catch (err) {
+    console.error("GAME_LOOP_RECOVERED:", err);
   }
+  requestAnimationFrame(gameLoop);
+}
+
+function _safeGameLoop(now) {
+  if (document.hidden) return;
   if (now - lastRenderAt < 15.4) {
     requestAnimationFrame(gameLoop);
     return;
@@ -6164,7 +6171,6 @@ function gameLoop(now = performance.now()) {
   ctx.restore();
 
   staticFrameRendered = worldFrozen;
-  requestAnimationFrame(gameLoop);
 }
 
 // ============================================================================

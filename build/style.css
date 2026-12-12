@@ -484,10 +484,19 @@ html, body {
   animation: popIn 0.35s ease-out forwards;
 }
 
-/* Окно выбора способности при повышении уровня */
+/* Окно выбора способности при повышении уровня с пиксельным неоновым дизеринг-градиентом */
 .levelup-overlay {
   justify-content: center;
-  background: radial-gradient(circle at center, rgba(12, 18, 34, 0.82) 0%, rgba(5, 8, 16, 0.92) 100%);
+  background-color: rgba(3, 7, 18, 0.93);
+  background-image:
+    linear-gradient(45deg, rgba(56, 189, 248, 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(56, 189, 248, 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(56, 189, 248, 0.08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(56, 189, 248, 0.08) 75%),
+    radial-gradient(circle at center, rgba(2, 132, 199, 0.45) 0%, rgba(15, 23, 42, 0.85) 45%, rgba(2, 6, 23, 0.96) 80%);
+  background-size: 8px 8px, 8px 8px, 8px 8px, 8px 8px, 100% 100%;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0, 0 0;
+  image-rendering: pixelated;
   z-index: 25;
 }
 
@@ -1342,15 +1351,20 @@ html, body {
 .dmw-col.spinning-color-4 { --col-accent: #fb923c; }
 .dmw-col.spinning-color-5 { --col-accent: #f43f5e; }
 
-/* Капсула слота с Y2K dither-текстурой и неоновым контуром */
+/* Капсула слота с ретро-пиксельным дизерингом неона */
 .slot-reel {
   width: 100%;
   height: 360px;
   background-color: rgba(6, 14, 28, 0.94);
   background-image:
-    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    radial-gradient(circle at center, rgba(16, 46, 76, 0.85) 0%, rgba(5, 12, 24, 0.96) 82%);
-  background-size: 6px 6px, 100% 100%;
+    linear-gradient(45deg, rgba(56, 189, 248, 0.1) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(56, 189, 248, 0.1) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(56, 189, 248, 0.1) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(56, 189, 248, 0.1) 75%),
+    radial-gradient(circle at center, rgba(16, 46, 76, 0.88) 0%, rgba(5, 12, 24, 0.96) 82%);
+  background-size: 6px 6px, 6px 6px, 6px 6px, 6px 6px, 100% 100%;
+  background-position: 0 0, 0 3px, 3px -3px, -3px 0, 0 0;
+  image-rendering: pixelated;
   border: 4px solid var(--col-accent);
   border-radius: 34px;
   box-shadow: 0 0 24px var(--col-accent), inset 0 0 26px rgba(56, 189, 248, 0.22);
@@ -2163,4 +2177,22 @@ html, body {
   font-size: 24px;
   font-weight: 900;
   color: #fde047;
+}
+
+/* Жирный неоновый заголовок LEVEL UP!! над барабанами */
+.level-up-banner-title {
+  font-size: 54px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 4px;
+  color: #fde047;
+  text-shadow: 0 0 20px rgba(253, 224, 71, 0.8), 0 0 45px rgba(234, 179, 8, 0.5), 0 2px 0 #0f172a;
+  text-align: center;
+  margin: 12px 0 18px;
+  animation: lvlUpPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes lvlUpPop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
