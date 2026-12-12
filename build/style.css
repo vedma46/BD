@@ -1844,11 +1844,11 @@ html, body {
   text-shadow: 0 0 8px rgba(253, 224, 71, 0.45);
 }
 
-/* === Боевой мини-слот DMW (kill-слоты в реальном времени) === */
+/* === Боевой мини-слот DMW (расположен строго под пунктирной линией) === */
 #combatMiniSlot {
   position: absolute;
-  top: 185px;
-  right: 24px;
+  top: 236px;
+  right: 28px;
   width: 400px;
   z-index: 15;
   border: 3px solid rgba(56, 224, 255, 0.85);

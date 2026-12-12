@@ -2051,10 +2051,14 @@ function openLevelUpModal(trigger = "levelup") {
   pauseStartTime = performance.now();
   slotState.trigger = trigger;
 
-  startSlotSpin(false);
-
   if (levelUpOverlay) {
     levelUpOverlay.classList.remove("hidden");
+  }
+
+  try {
+    startSlotSpin(false);
+  } catch (err) {
+    console.error("LEVELUP_SPIN_RECOVERED:", err);
   }
 }
 
@@ -2305,7 +2309,11 @@ function triggerCombatMiniSlot() {
   miniSlot.active = true;
   miniSlot.spinning = true;
   miniSlot.slideOut = false;
-  miniSlot.stopTimes = [now + 900, now + 1400, now + 1900];
+  // Вращение длится от 4 до 6 секунд (каскадная остановка: ~4.0с, ~4.8с, ~5.6с)
+  const t1 = 3800 + Math.floor(Math.random() * 500);
+  const t2 = t1 + 750 + Math.floor(Math.random() * 400);
+  const t3 = t2 + 800 + Math.floor(Math.random() * 450);
+  miniSlot.stopTimes = [now + t1, now + t2, now + t3];
   miniSlot.stopped = [false, false, false];
   miniSlot.finalItems = rolled.items;
   miniSlot.finalDigits = rolled.digits;
@@ -6090,21 +6098,9 @@ let staticFrameRendered = false; // Замороженный кадр (меню/
 function gameLoop(now = performance.now()) {
   requestAnimationFrame(gameLoop);
 
-  // Если вкладка свёрнута — полностью пропускаем кадр и не грузим процессор/GPU
+  // Если вкладка свёрнута — полностью пропускаем кадр
   if (document.hidden) return;
   if (now - lastRenderAt < 15.4) return;
-
-  // Мир заморожен (меню / пауза / левелап / гейм-овер):
-  // основной канвас НЕ перерисовываем — прошлый кадр остаётся на месте.
-  // DOM-слоты и превью кораблика (свой канвас 220x220) продолжают тикать.
-  const worldFrozen = (isPaused || isLevelUpPaused || gameOver) && gameStarted;
-  if (worldFrozen && staticFrameRendered) {
-    if (isLevelUpPaused) updateSlotMachine(now);
-    if (gameStarted && !isPaused && !isLevelUpPaused) updateCombatMiniSlot(now);
-    renderShipPreview();
-    lastFrameTime = now;
-    return;
-  }
 
   lastRenderAt = now;
   if (pixelArtMode) {
@@ -6157,8 +6153,6 @@ function gameLoop(now = performance.now()) {
     renderShipPreview();
   }
   ctx.restore();
-
-  staticFrameRendered = worldFrozen;
 }
 
 // ============================================================================
