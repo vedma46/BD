@@ -853,19 +853,19 @@ let floatingTexts = [];
 
 let activeBoss = null;
 
-// Скриптовое расписание волн забега (Brotato / Vampire Survivors дизайн)
+// Скриптовое расписание волн забега (растянутые волны, первый босс на 6-7 минуте)
 const STAGE_WAVES = [
-  { id: 1, name: "WAVE 1: PATROL", endSec: 60, types: ["basic"], interval: 1450, maxCount: 14, swarmChance: 0 },
-  { id: 2, name: "WAVE 2: INTERCEPTORS", endSec: 120, types: ["basic", "fast"], interval: 1100, maxCount: 24, swarmChance: 0.12 },
-  { id: 3, name: "WAVE 3: SWARM OUTBREAK", endSec: 180, types: ["basic", "fast", "swarm"], interval: 850, maxCount: 40, swarmChance: 0.35 },
-  { id: 4, name: "WAVE 4: VOLATILE FRONT", endSec: 240, types: ["basic", "kamikaze", "swarm"], interval: 780, maxCount: 48, swarmChance: 0.25 },
-  { id: "boss_1", name: "BOSS 1: OVERLORD", endSec: 360, isBoss: true, bossType: "overlord" },
-  { id: 5, name: "WAVE 5: HEAVY CANNONS", endSec: 435, types: ["basic", "shooter", "tank"], interval: 850, maxCount: 52, swarmChance: 0.15 },
-  { id: 6, name: "WAVE 6: ASSAULT MATRIX", endSec: 510, types: ["tank", "kamikaze", "swarm", "fast"], interval: 700, maxCount: 65, swarmChance: 0.35 },
-  { id: "boss_2", name: "BOSS 2: DESTROYER", endSec: 630, isBoss: true, bossType: "destroyer" },
-  { id: 7, name: "WAVE 7: GOLIATH RUN", endSec: 720, types: ["goliath", "shooter", "tank", "swarm"], interval: 650, maxCount: 80, swarmChance: 0.38 },
-  { id: 8, name: "WAVE 8: APOCALYPSE", endSec: 810, types: ["goliath", "kamikaze", "fast", "shooter", "swarm"], interval: 500, maxCount: 110, swarmChance: 0.45 },
-  { id: "boss_3", name: "FINAL BOSS: MIRAGE", endSec: 1050, isBoss: true, bossType: "mirage" }
+  { id: 1, name: "WAVE 1: PATROL", endSec: 105, types: ["basic"], interval: 1850, maxCount: 12, swarmChance: 0 },
+  { id: 2, name: "WAVE 2: INTERCEPTORS", endSec: 195, types: ["basic", "fast"], interval: 1500, maxCount: 18, swarmChance: 0.10 },
+  { id: 3, name: "WAVE 3: SWARM OUTBREAK", endSec: 285, types: ["basic", "fast", "swarm"], interval: 1250, maxCount: 26, swarmChance: 0.22 },
+  { id: 4, name: "WAVE 4: VOLATILE FRONT", endSec: 375, types: ["basic", "kamikaze", "swarm"], interval: 1100, maxCount: 32, swarmChance: 0.18 },
+  { id: "boss_1", name: "BOSS 1: OVERLORD", endSec: 495, isBoss: true, bossType: "overlord" },
+  { id: 5, name: "WAVE 5: HEAVY CANNONS", endSec: 585, types: ["basic", "shooter", "tank"], interval: 1100, maxCount: 36, swarmChance: 0.14 },
+  { id: 6, name: "WAVE 6: ASSAULT MATRIX", endSec: 675, types: ["tank", "kamikaze", "swarm", "fast"], interval: 950, maxCount: 42, swarmChance: 0.24 },
+  { id: "boss_2", name: "BOSS 2: DESTROYER", endSec: 795, isBoss: true, bossType: "destroyer" },
+  { id: 7, name: "WAVE 7: GOLIATH RUN", endSec: 885, types: ["goliath", "shooter", "tank", "swarm"], interval: 900, maxCount: 46, swarmChance: 0.26 },
+  { id: 8, name: "WAVE 8: APOCALYPSE", endSec: 990, types: ["goliath", "kamikaze", "fast", "shooter", "swarm"], interval: 800, maxCount: 52, swarmChance: 0.30 },
+  { id: "boss_3", name: "FINAL BOSS: MIRAGE", endSec: 1250, isBoss: true, bossType: "mirage" }
 ];
 
 let currentWaveIndex = 0;
@@ -888,7 +888,7 @@ function getCurrentWaveInfo(elapsedMs) {
     }
   }
   return {
-    wave: STAGE_WAVES[STAGE_WAVES.length - 1] || { id: 1, name: "PATROL", endSec: 60, types: ["basic"] },
+    wave: STAGE_WAVES[STAGE_WAVES.length - 1] || { id: 1, name: "PATROL", endSec: 105, types: ["basic"] },
     index: STAGE_WAVES.length - 1,
     remSec: 0,
     isNextBoss: false,
@@ -896,8 +896,8 @@ function getCurrentWaveInfo(elapsedMs) {
   };
 }
 
-let nextBossScore = 750; // Босс 1: ~3-я минута (750 очков)
-let nextBossTimeMs = 180000;
+let nextBossScore = 2600; // Босс 1: выход на 6-7 минуте (или при наборе 2600 очков)
+let nextBossTimeMs = 375000; // 375 сек = 6 минут 15 секунд
 let bossCounter = 0;
 
 let lastSpawnTime = 0;
@@ -2812,7 +2812,7 @@ function checkAndHandleDeadEnemies() {
 
       if (wasBoss) {
         activeBoss = null;
-        if (bossCounter === 1) { nextBossScore = Math.max(score + 600, 1800); nextBossTimeMs = runElapsedMs + 240000; } else if (bossCounter === 2) { nextBossScore = Math.max(score + 800, 3200); nextBossTimeMs = runElapsedMs + 240000; } else { nextBossScore = score + 1200; nextBossTimeMs = runElapsedMs + 240000; }
+        if (bossCounter === 1) { nextBossScore = Math.max(score + 2200, 5200); nextBossTimeMs = runElapsedMs + 300000; } else if (bossCounter === 2) { nextBossScore = Math.max(score + 2800, 8500); nextBossTimeMs = runElapsedMs + 320000; } else { nextBossScore = score + 3500; nextBossTimeMs = runElapsedMs + 360000; }
         addFloatingText(enemy.x, enemy.y, "BOSS DOWN!", "#fde047");
         // Если это был босс с клонами — все его иллюзии рассыпаются вместе с ним
         for (let k = enemies.length - 1; k >= 0; k--) {
@@ -3298,17 +3298,17 @@ function spawnEnemy() {
     return;
   }
 
-  // Роевой выброс по вероятности текущей волны
+  // Роевой выброс по вероятности текущей волны (умеренно: 2-4 штуки)
   if (curWave.swarmChance > 0 && Math.random() < curWave.swarmChance) {
-    const count = 3 + Math.floor(Math.random() * 4);
+    const count = 2 + Math.floor(Math.random() * 3);
     for (let k = 0; k < count; k++) spawnSingleEnemy("swarm");
     return;
   }
 
-  // Спавн обычных групп по типам волны
+  // Спавн обычных групп по типам волны (не более 1-2 врагов за такт)
   const types = curWave.types || ["basic"];
   const roll = Math.random();
-  const groupCount = curWave.id === 1 ? (roll < 0.25 ? 2 : 1) : (roll < 0.3 ? 3 : roll < 0.75 ? 2 : 1);
+  const groupCount = curWave.id === 1 ? 1 : (roll < 0.35 ? 2 : 1);
   for (let k = 0; k < groupCount; k++) {
     const pickedType = types[Math.floor(Math.random() * types.length)];
     spawnSingleEnemy(pickedType);
@@ -5190,35 +5190,54 @@ function drawHUD(now) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Чистый обратный отсчет (РОВНО В 2 РАЗА МЕНЬШЕ)
   const remSecVal = (waveInfo && typeof waveInfo.remSec === "number") ? waveInfo.remSec : 0;
   const remM = Math.floor(remSecVal / 60);
   const remS = remSecVal % 60;
   const countdownStr = String(remM).padStart(2, "0") + ":" + String(remS).padStart(2, "0");
 
-  ctx.font = "italic 900 22px Arial"; // В 2 раза меньше (было 42px)
-  ctx.shadowColor = (waveInfo && waveInfo.bossIncoming) ? "#f43f5e" : "#38bdf8";
-  ctx.shadowBlur = (waveInfo && waveInfo.bossIncoming) ? 10 : 5;
+  // Таймер обратного отсчёта появляется ТОЛЬКО на последней минуте волны (remSecVal <= 60) или во время дуэли с боссом
+  const showCountdown = (waveInfo && remSecVal <= 60) || Boolean(activeBoss);
 
-  if (waveInfo && waveInfo.bossIncoming) {
-    const pulse = 0.7 + 0.3 * Math.sin(now * 0.018);
-    ctx.fillStyle = "rgba(244, 63, 94, " + pulse + ")";
-    ctx.fillText("⚠ " + countdownStr, timerCenterX, 34);
-  } else if (activeBoss) {
+  if (activeBoss) {
+    ctx.font = "italic 900 22px Arial";
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 8;
     ctx.fillStyle = "#facc15";
     ctx.fillText("BOSS", timerCenterX, 34);
-  } else {
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillText(countdownStr, timerCenterX, 34);
-  }
 
-  // Лаконичная мини-подпись снизу (в 2 раза меньше: 11px)
-  ctx.font = "italic 800 11px Arial";
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = (waveInfo && waveInfo.bossIncoming) ? "#f87171" : "rgba(148, 163, 184, 0.8)";
-  const rawWaveName = (waveInfo && waveInfo.wave && waveInfo.wave.name) ? waveInfo.wave.name : "PATROL";
-  const subText = (waveInfo && waveInfo.bossIncoming) ? "BOSS INCOMING" : (activeBoss ? "DUEL" : rawWaveName.replace(/WAVE \d+:\s*/, ""));
-  ctx.fillText(subText, timerCenterX, 54);
+    ctx.font = "italic 800 11px Arial";
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(250, 204, 21, 0.85)";
+    ctx.fillText("DUEL", timerCenterX, 54);
+  } else if (showCountdown) {
+    ctx.font = "italic 900 22px Arial";
+    ctx.shadowColor = (waveInfo && waveInfo.bossIncoming) ? "#f43f5e" : "#38bdf8";
+    ctx.shadowBlur = (waveInfo && waveInfo.bossIncoming) ? 10 : 5;
+
+    if (waveInfo && waveInfo.bossIncoming) {
+      const pulse = 0.7 + 0.3 * Math.sin(now * 0.018);
+      ctx.fillStyle = "rgba(244, 63, 94, " + pulse + ")";
+      ctx.fillText("⚠ " + countdownStr, timerCenterX, 34);
+    } else {
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(countdownStr, timerCenterX, 34);
+    }
+
+    ctx.font = "italic 800 11px Arial";
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = (waveInfo && waveInfo.bossIncoming) ? "#f87171" : "rgba(148, 163, 184, 0.8)";
+    const rawWaveName = (waveInfo && waveInfo.wave && waveInfo.wave.name) ? waveInfo.wave.name : "PATROL";
+    const subText = (waveInfo && waveInfo.bossIncoming) ? "BOSS INCOMING" : rawWaveName.replace(/WAVE \d+:\s*/, "");
+    ctx.fillText(subText, timerCenterX, 54);
+  } else {
+    // До последней минуты таймер скрыт — по центру лаконично отображается текущая волна
+    const rawWaveName = (waveInfo && waveInfo.wave && waveInfo.wave.name) ? waveInfo.wave.name : "PATROL";
+    ctx.font = "italic 800 14px Arial";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+    ctx.fillText(rawWaveName, timerCenterX, 44);
+  }
   ctx.restore();
 
   // 1.5. Верхняя правая перламутровая полоса заряда SPLASH! + 3 звезды забега (144 / 377 / 610)
@@ -5728,7 +5747,7 @@ function resetBattleState() {
   floatingTexts = [];
 
   activeBoss = null;
-  nextBossScore = 750; nextBossTimeMs = 180000;
+  nextBossScore = 2600; nextBossTimeMs = 375000;
   bossCounter = 0;
   lastSpawnTime = performance.now();
 }
@@ -6024,12 +6043,12 @@ function stepGameWorld(now, dtScale) {
 
   updatePlayerWeapons(now);
 
-  // Плавное начало первые 1.5 минуты (0..90 сек): начинаем с редких одиночных врагов (~2.6 сек),
-  // постепенно разгоняясь к обычной формуле по уровню героя.
-  const warmup = Math.min(1, runElapsedMs / 90000);
-  const levelInterval = Math.max(380, 950 - playerLevel * 60);
-  const startDelay = Math.max(0, 1 - runElapsedMs / 50000);
-  const baseInterval = (1650 * startDelay) + (950 * (1 - warmup) + levelInterval * warmup) * (1 - startDelay);
+  // Плавное начало первые 2 минуты (0..120 сек): начинаем с редких одиночных врагов (~2.2 сек),
+  // постепенно разгоняясь к формуле по уровню героя
+  const warmup = Math.min(1, runElapsedMs / 120000);
+  const levelInterval = Math.max(520, 1150 - playerLevel * 45);
+  const startDelay = Math.max(0, 1 - runElapsedMs / 80000);
+  const baseInterval = (1950 * startDelay) + (1250 * (1 - warmup) + levelInterval * warmup) * (1 - startDelay);
   // Во время дуэли с боссом спавн мелких врагов сильно приглушён (×3.2 медленнее);
   // а за ~40 очков до выхода босса спавн заранее затихает (×2.8) — поле подчищается само,
   // мобы не исчезают искусственно
@@ -6043,28 +6062,28 @@ function stepGameWorld(now, dtScale) {
   if (dirMods.drowning) effectiveSpawnInterval *= 1.35;
   if (dirMods.behindPace) effectiveSpawnInterval *= 1.15;
 
-  // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая мини-волна (только после 75 сек и без босса)
-  if (!activeBoss && runElapsedMs >= 75000 && dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
+  // Пик напряжения в преддверии цели (85-98% до звезды/босса/рекорда): разовая мини-волна (только после 90 сек и без босса)
+  if (!activeBoss && runElapsedMs >= 90000 && dirMods.nearGoal && lastHarderTarget !== dirMods.goalTarget && !dirMods.drowning) {
     lastHarderTarget = dirMods.goalTarget;
-    waveSpawnLeft = Math.max(waveSpawnLeft, 4);
+    waveSpawnLeft = Math.max(waveSpawnLeft, 3);
   }
 
-  // Первая волна не раньше чем через 75 секунд спокойного старта; во время босса волны отключены
-  if (!nextWaveAt) nextWaveAt = now + 75000;
-  if (!activeBoss && runElapsedMs >= 75000 && now >= nextWaveAt) {
-    nextWaveAt = now + 24000 + Math.random() * 14000;
-    waveSpawnLeft = 3 + Math.min(5, Math.floor(playerLevel / 3));
+  // Первая волна не раньше чем через 90 секунд спокойного старта; во время босса волны отключены
+  if (!nextWaveAt) nextWaveAt = now + 90000;
+  if (!activeBoss && runElapsedMs >= 90000 && now >= nextWaveAt) {
+    nextWaveAt = now + 28000 + Math.random() * 16000;
+    waveSpawnLeft = 2 + Math.min(4, Math.floor(playerLevel / 3));
     lastWaveTick = 0;
   }
   if (activeBoss || (!activeBoss && nextBossScore - score <= 40)) waveSpawnLeft = 0;
-  if (waveSpawnLeft > 0 && now - lastWaveTick >= 280) {
+  if (waveSpawnLeft > 0 && now - lastWaveTick >= 320) {
     lastWaveTick = now;
     waveSpawnLeft--;
     spawnSingleEnemy();
   }
 
   const regularEnemyCount = enemies.reduce((n, e) => n + (!e.isBoss && e.type !== "comet" ? 1 : 0), 0);
-  const maxRegularAllowed = activeBoss ? 5 : 120; // Во время босса на поле максимум 4 обычных врага
+  const maxRegularAllowed = activeBoss ? 4 : 42; // Умеренная плотность (максимум 42 моба вместо 120)
   if (waveSpawnLeft === 0 && regularEnemyCount < maxRegularAllowed && now - lastSpawnTime >= effectiveSpawnInterval) {
     lastSpawnTime = now;
     spawnEnemy();
